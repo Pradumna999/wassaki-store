@@ -99,6 +99,7 @@ export function WishlistDrawer() {
                         src={item.imageUrl}
                         alt={item.imageAlt || item.title}
                         fill
+                        unoptimized={item.imageUrl.startsWith('data:')}
                         sizes="64px"
                         className="object-cover"
                       />

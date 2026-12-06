@@ -1,4 +1,5 @@
 import configPromise from '@payload-config'
+import { revalidatePath } from 'next/cache'
 import { headers as getHeaders } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
@@ -113,6 +114,22 @@ export async function POST(req: NextRequest) {
     })
 
     const summary = await getReviewSummary(productId)
+
+    revalidatePath('/')
+    revalidatePath('/shop')
+    try {
+      const prodDoc = await payload.findByID({
+        collection: 'products',
+        id: productId,
+        depth: 0,
+        overrideAccess: true,
+      })
+      if (prodDoc?.slug) {
+        revalidatePath(`/products/${prodDoc.slug}`)
+      }
+    } catch {
+      // Non-fatal revalidation
+    }
 
     return NextResponse.json(
       {

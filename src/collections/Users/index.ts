@@ -5,16 +5,11 @@ import { adminOnlyFieldAccess } from '@/access/adminOnlyFieldAccess'
 import { adminOrSelf } from '@/access/adminOrSelf'
 import { publicAccess } from '@/access/publicAccess'
 import { checkRole } from '@/access/utilities'
+import { normalizePhone } from '@/utilities/phone'
 
 import { ensureFirstUserIsAdmin } from './hooks/ensureFirstUserIsAdmin'
 
-export function normalizePhone(raw: string): string {
-  const trimmed = raw.trim()
-  const hasPlus = trimmed.startsWith('+')
-  const digits = trimmed.replace(/\D/g, '')
-  if (!digits) return ''
-  return hasPlus ? `+${digits}` : digits
-}
+export { normalizePhone }
 
 export const Users: CollectionConfig = {
   slug: 'users',

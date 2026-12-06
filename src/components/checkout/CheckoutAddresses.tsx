@@ -31,10 +31,10 @@ export const CheckoutAddresses: React.FC<Props> = ({
 
   if (!addresses || addresses.length === 0) {
     return (
-      <div>
-        <p>No addresses found. Please add an address.</p>
+      <div className="space-y-3">
+        <p className="text-xs text-[#5b7068]">No saved addresses found. Add your delivery address below.</p>
 
-        <CreateAddressModal />
+        <CreateAddressModal callback={(address) => setAddress(address)} />
       </div>
     )
   }

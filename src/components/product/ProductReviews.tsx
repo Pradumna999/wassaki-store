@@ -175,24 +175,22 @@ export const ProductReviews: React.FC<Props> = ({
                 </div>
               </div>
 
-              {!user?.name && (
-                <div>
-                  <label
-                    htmlFor="review-author"
-                    className="mb-1 block text-xs font-semibold text-[#0f4c3a]"
-                  >
-                    Your Name
-                  </label>
-                  <input
-                    id="review-author"
-                    type="text"
-                    value={authorName}
-                    onChange={(e) => setAuthorName(e.target.value)}
-                    placeholder="e.g. Ananya S."
-                    className="w-full rounded-xl border border-[#cfe0d7] bg-white px-3.5 py-2.5 text-sm text-[#13261f] outline-none focus:border-[#0f4c3a]"
-                  />
-                </div>
-              )}
+              <div>
+                <label
+                  htmlFor="review-author"
+                  className="mb-1 block text-xs font-semibold text-[#0f4c3a]"
+                >
+                  Your Name
+                </label>
+                <input
+                  id="review-author"
+                  type="text"
+                  value={authorName || user?.name || ''}
+                  onChange={(e) => setAuthorName(e.target.value)}
+                  placeholder="e.g. Ananya S."
+                  className="w-full rounded-xl border border-[#cfe0d7] bg-white px-3.5 py-2.5 text-sm text-[#13261f] outline-none focus:border-[#0f4c3a]"
+                />
+              </div>
 
               <div>
                 <label

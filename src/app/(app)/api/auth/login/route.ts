@@ -1,4 +1,8 @@
-import { normalizePhone } from '@/collections/Users'
+import {
+  findUserByIdentifier,
+  issueSessionTokenForUser,
+  verifyOtpRecord,
+} from '@/utilities/authHelpers'
 import configPromise from '@payload-config'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
@@ -11,78 +15,90 @@ export async function POST(req: NextRequest) {
       email?: string
       phone?: string
       password?: string
+      otpCode?: string
     }
 
     const rawIdentifier = (body.identifier || body.email || body.phone || '').trim()
     const password = body.password || ''
+    const otpCode = (body.otpCode || '').trim()
 
-    if (!rawIdentifier || !password) {
+    if (!rawIdentifier) {
       return NextResponse.json(
-        { error: 'Please enter your email or phone number and password.' },
+        { error: 'Please enter your registered phone number or email address.' },
+        { status: 400 },
+      )
+    }
+
+    if (!otpCode && !password) {
+      return NextResponse.json(
+        { error: 'Please enter your OTP code or password.' },
         { status: 400 },
       )
     }
 
     const payload = await getPayload({ config: configPromise })
-    let emailToLogin = ''
+    const { user: matchedUser, channel, error: lookupError } = await findUserByIdentifier(
+      payload,
+      rawIdentifier,
+    )
 
-    if (rawIdentifier.includes('@')) {
-      emailToLogin = rawIdentifier.toLowerCase()
-    } else {
-      const normalized = normalizePhone(rawIdentifier)
-      const digitsOnly = rawIdentifier.replace(/\D/g, '')
-      if (digitsOnly.length < 7) {
-        return NextResponse.json(
-          { error: 'Please enter a valid email address or phone number.' },
-          { status: 400 },
-        )
+    if (lookupError) {
+      return NextResponse.json({ error: lookupError }, { status: 400 })
+    }
+
+    if (!matchedUser?.email) {
+      return NextResponse.json(
+        {
+          error:
+            channel === 'phone'
+              ? 'No account found with that phone number. Please sign up first.'
+              : 'No account found with that email address. Please sign up first.',
+        },
+        { status: 401 },
+      )
+    }
+
+    let token = ''
+    let finalUser = matchedUser
+
+    if (otpCode) {
+      const otpCheck = await verifyOtpRecord(payload, {
+        identifier: rawIdentifier,
+        code: otpCode,
+        purpose: 'login',
+      })
+      if (!otpCheck.ok) {
+        return NextResponse.json({ error: otpCheck.error || 'Invalid OTP.' }, { status: 401 })
       }
 
-      const last10 = digitsOnly.length >= 10 ? digitsOnly.slice(-10) : digitsOnly
-
-      const found = await payload.find({
+      const issued = await issueSessionTokenForUser(payload, matchedUser)
+      token = issued.token
+      finalUser = issued.user
+    } else {
+      const result = await payload.login({
         collection: 'users',
-        overrideAccess: true,
-        limit: 1,
-        where: {
-          or: [
-            { phone: { equals: normalized } },
-            { phone: { equals: digitsOnly } },
-            { phone: { like: last10 } },
-          ],
+        data: {
+          email: matchedUser.email,
+          password,
         },
       })
 
-      const matchedUser = found.docs[0]
-      if (!matchedUser?.email) {
+      if (!result?.token || !result?.user) {
         return NextResponse.json(
-          { error: 'No account found with that phone number.' },
+          { error: 'Invalid password. Please check your credentials and try again.' },
           { status: 401 },
         )
       }
-      emailToLogin = matchedUser.email
-    }
 
-    const result = await payload.login({
-      collection: 'users',
-      data: {
-        email: emailToLogin,
-        password,
-      },
-    })
-
-    if (!result?.token || !result?.user) {
-      return NextResponse.json(
-        { error: 'Invalid credentials. Please check your details and try again.' },
-        { status: 401 },
-      )
+      token = result.token
+      finalUser = result.user
     }
 
     const isHttps =
       req.nextUrl.protocol === 'https:' || req.headers.get('x-forwarded-proto') === 'https'
     const cookieStore = await cookies()
     const cookiePrefix = payload.config.cookiePrefix || 'payload'
-    cookieStore.set(`${cookiePrefix}-token`, result.token, {
+    cookieStore.set(`${cookiePrefix}-token`, token, {
       httpOnly: true,
       path: '/',
       sameSite: 'lax',
@@ -91,8 +107,8 @@ export async function POST(req: NextRequest) {
     })
 
     return NextResponse.json({
-      user: result.user,
-      token: result.token,
+      user: finalUser,
+      token,
     })
   } catch (err) {
     const message =

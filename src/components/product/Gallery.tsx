@@ -54,6 +54,7 @@ export const Gallery: React.FC<Props> = ({ gallery, fallbackImageUrl, title }) =
           src={fallbackImageUrl}
           alt={title || 'Wassaki clothing item'}
           fill
+          unoptimized={fallbackImageUrl.startsWith('data:')}
           priority
           sizes="(max-width: 1024px) 100vw, 50vw"
           className="object-cover"

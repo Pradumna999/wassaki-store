@@ -1,5 +1,5 @@
 'use client'
-import { Product, Variant } from '@/payload-types'
+import type { Product, Variant } from '@/payload-types'
 import { useSearchParams } from 'next/navigation'
 import { useMemo } from 'react'
 
@@ -10,7 +10,7 @@ type Props = {
 export const StockIndicator: React.FC<Props> = ({ product }) => {
   const searchParams = useSearchParams()
 
-  const variants = product.variants?.docs || []
+  const variants = useMemo(() => product.variants?.docs || [], [product.variants?.docs])
 
   const selectedVariant = useMemo<Variant | undefined>(() => {
     if (product.enableVariants && variants.length) {
@@ -25,6 +25,12 @@ export const StockIndicator: React.FC<Props> = ({ product }) => {
       if (validVariant && typeof validVariant === 'object') {
         return validVariant
       }
+
+      const firstInStock = variants.find(
+        (variant) => typeof variant === 'object' && (variant.inventory ?? 0) > 0,
+      )
+      if (firstInStock && typeof firstInStock === 'object') return firstInStock
+      if (typeof variants[0] === 'object') return variants[0]
     }
 
     return undefined
@@ -33,20 +39,31 @@ export const StockIndicator: React.FC<Props> = ({ product }) => {
   const stockQuantity = useMemo(() => {
     if (product.enableVariants) {
       if (selectedVariant) {
-        return selectedVariant.inventory || 0
+        return selectedVariant.inventory ?? 0
       }
     }
-    return product.inventory || 0
+    return product.inventory ?? 0
   }, [product.enableVariants, selectedVariant, product.inventory])
 
-  if (product.enableVariants && !selectedVariant) {
-    return null
+  if (stockQuantity <= 0) {
+    return (
+      <div className="inline-flex items-center rounded-full bg-[#fee2e2] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#c43c58]">
+        Out of stock
+      </div>
+    )
+  }
+
+  if (stockQuantity <= 5) {
+    return (
+      <div className="inline-flex items-center rounded-full bg-[#fff4ed] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#ea580c]">
+        Only {stockQuantity} left in stock
+      </div>
+    )
   }
 
   return (
-    <div className="uppercase font-mono text-sm font-medium text-gray-500">
-      {stockQuantity < 10 && stockQuantity > 0 && <p>Only {stockQuantity} left in stock</p>}
-      {(stockQuantity === 0 || !stockQuantity) && <p>Out of stock</p>}
+    <div className="inline-flex items-center rounded-full bg-[#f2f8f5] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#15614a]">
+      In stock · {stockQuantity} units available
     </div>
   )
 }

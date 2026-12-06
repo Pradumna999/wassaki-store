@@ -77,6 +77,7 @@ export interface Config {
     categories: Category;
     media: Media;
     reviews: Review;
+    'otp-codes': OtpCode;
     forms: Form;
     'form-submissions': FormSubmission;
     addresses: Address;
@@ -111,6 +112,7 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
+    'otp-codes': OtpCodesSelect<false> | OtpCodesSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
     addresses: AddressesSelect<false> | AddressesSelect<true>;
@@ -1052,6 +1054,22 @@ export interface Review {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "otp-codes".
+ */
+export interface OtpCode {
+  id: number;
+  identifier: string;
+  channel: 'phone' | 'email';
+  code: string;
+  purpose: 'login' | 'register';
+  expiresAt: string;
+  attempts?: number | null;
+  verified?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "form-submissions".
  */
 export interface FormSubmission {
@@ -1110,6 +1128,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'reviews';
         value: number | Review;
+      } | null)
+    | ({
+        relationTo: 'otp-codes';
+        value: number | OtpCode;
       } | null)
     | ({
         relationTo: 'forms';
@@ -1435,6 +1457,21 @@ export interface ReviewsSelect<T extends boolean = true> {
   rating?: T;
   comment?: T;
   verifiedPurchase?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "otp-codes_select".
+ */
+export interface OtpCodesSelect<T extends boolean = true> {
+  identifier?: T;
+  channel?: T;
+  code?: T;
+  purpose?: T;
+  expiresAt?: T;
+  attempts?: T;
+  verified?: T;
   updatedAt?: T;
   createdAt?: T;
 }

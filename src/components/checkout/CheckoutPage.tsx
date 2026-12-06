@@ -617,6 +617,7 @@ export const CheckoutPage: React.FC = () => {
                             src={fallbackImg}
                             alt={title}
                             fill
+                            unoptimized={fallbackImg.startsWith('data:')}
                             sizes="64px"
                             className="object-cover"
                           />

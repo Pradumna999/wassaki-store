@@ -152,16 +152,26 @@ export function HeaderClient({ header, categories }: Props) {
             </Suspense>
 
             {user ? (
-              <Link
-                href="/account"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#cfe0d7] bg-[#f2f8f5] px-3 py-1.5 text-xs font-semibold text-[#0f4c3a] transition hover:border-[#ea580c]"
-                title={user.phone || user.email}
-              >
-                <UserIcon className="h-3.5 w-3.5 text-[#ea580c]" />
-                <span className="hidden sm:inline max-w-[110px] truncate">
-                  {user.name || 'Account'}
-                </span>
-              </Link>
+              <div className="flex items-center gap-1.5">
+                {user.roles?.includes('admin') && (
+                  <Link
+                    href="/admin-studio"
+                    className="hidden sm:inline-flex items-center rounded-full bg-[#0f4c3a] px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-[#ea580c]"
+                  >
+                    Admin Studio
+                  </Link>
+                )}
+                <Link
+                  href="/account"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#cfe0d7] bg-[#f2f8f5] px-3 py-1.5 text-xs font-semibold text-[#0f4c3a] transition hover:border-[#ea580c]"
+                  title={user.phone || user.email}
+                >
+                  <UserIcon className="h-3.5 w-3.5 text-[#ea580c]" />
+                  <span className="hidden sm:inline max-w-[110px] truncate">
+                    {user.name || 'Account'}
+                  </span>
+                </Link>
+              </div>
             ) : (
               <button
                 type="button"

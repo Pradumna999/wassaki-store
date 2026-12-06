@@ -171,6 +171,13 @@ export const ProductGridItem: React.FC<Props> = ({ product, priority = false, ra
     activeVariant ? `?variant=${activeVariant.id}` : ''
   }`
 
+  const totalStock = useMemo(() => {
+    if (product.enableVariants && variants.length > 0) {
+      return variants.reduce((sum, v) => sum + Math.max(0, Number(v.inventory) || 0), 0)
+    }
+    return Math.max(0, Number(product.inventory) || 0)
+  }, [product.enableVariants, product.inventory, variants])
+
   const isOutOfStock = product.enableVariants
     ? activeVariant
       ? (activeVariant.inventory ?? 0) <= 0
@@ -224,6 +231,7 @@ export const ProductGridItem: React.FC<Props> = ({ product, priority = false, ra
               src={fallbackImageUrl}
               alt={product.title || 'Wassaki clothing item'}
               fill
+              unoptimized={fallbackImageUrl.startsWith('data:')}
               sizes="(max-width: 768px) 50vw, 25vw"
               priority={priority}
               loading={priority ? undefined : 'lazy'}
@@ -239,11 +247,19 @@ export const ProductGridItem: React.FC<Props> = ({ product, priority = false, ra
           )}
         </Link>
 
-        {product.occasion && (
+        {totalStock <= 0 ? (
+          <span className="absolute left-2.5 top-2.5 rounded-full bg-[#c43c58] px-2.5 py-0.5 text-[10px] font-bold uppercase text-white shadow-xs">
+            Out of Stock
+          </span>
+        ) : totalStock <= 5 ? (
+          <span className="absolute left-2.5 top-2.5 rounded-full bg-[#ea580c] px-2.5 py-0.5 text-[10px] font-bold text-white shadow-xs">
+            Only {totalStock} left
+          </span>
+        ) : product.occasion ? (
           <span className="absolute left-2.5 top-2.5 rounded-full bg-[#0f4c3a]/90 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
             {product.occasion}
           </span>
-        )}
+        ) : null}
 
         <button
           type="button"

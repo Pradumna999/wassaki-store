@@ -70,6 +70,7 @@ export const ProductItem: React.FC<Props> = ({
               src={product.externalImageUrl}
               alt={title}
               fill
+              unoptimized={product.externalImageUrl.startsWith('data:')}
               sizes="80px"
               className="rounded-lg object-cover"
             />

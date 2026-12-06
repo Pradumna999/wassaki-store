@@ -15,32 +15,57 @@ export const BeforeDashboard: React.FC = () => {
           Welcome to Wassaki Collection Admin Studio
         </h4>
       </Banner>
-      <p style={{ marginBottom: '10px' }}>
-        Manage your <strong>Wassaki Collection</strong> clothing listings for{' '}
-        <strong>Women, Men &amp; Children</strong>, customer reviews, and orders:
-      </p>
+      <div
+        style={{
+          margin: '14px 0',
+          padding: '14px 18px',
+          borderRadius: '10px',
+          background: '#f2f8f5',
+          border: '1px solid #cfe0d7',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '12px',
+        }}
+      >
+        <span style={{ color: '#0f4c3a', fontSize: '14px' }}>
+          <strong>Quick Upload &amp; Stock Manager:</strong> Add clothing listings with photos,
+          sizes, stock units &amp; clean up sold-out items.
+        </span>
+        <Link
+          href="/admin-studio"
+          style={{
+            background: '#ea580c',
+            color: '#fff',
+            padding: '8px 16px',
+            borderRadius: '999px',
+            fontWeight: 700,
+            fontSize: '12px',
+            textDecoration: 'none',
+          }}
+        >
+          Open Product Upload Studio →
+        </Link>
+      </div>
       <ul className={`${baseClass}__instructions`}>
         <li>
-          {'Add or manage departments in '}
+          {'Manage departments in '}
           <Link href="/admin/collections/categories">Categories</Link>
-          {' and upload clothing products in '}
-          <Link href="/admin/collections/products">Products</Link>
-          {
-            ' (attach uploaded Media when BLOB_READ_WRITE_TOKEN is set on Vercel, or paste an image link in External / Fallback Image URL).'
-          }
+          {' and detailed product records in '}
+          <Link href="/admin/collections/products">Products</Link>.
         </li>
         <li>
           {'Moderate customer ratings & comments in '}
           <Link href="/admin/collections/reviews">Reviews</Link>
-          {' and fulfill orders in '}
+          {' and fulfill customer orders in '}
           <Link href="/admin/collections/orders">Orders</Link>.
         </li>
         <li>
           <SeedButton />
           {' to reset starter clothing data, then '}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/">visit your Wassaki storefront</a>
-          {' to preview the live site.'}
+          <a href="/">visit your Wassaki storefront</a>.
         </li>
       </ul>
     </div>

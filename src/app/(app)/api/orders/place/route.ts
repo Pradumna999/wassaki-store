@@ -1,5 +1,6 @@
 import type { Product, Variant } from '@/payload-types'
 import configPromise from '@payload-config'
+import { revalidatePath } from 'next/cache'
 import { headers as getHeaders } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
@@ -159,9 +160,18 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    // Decrement inventory best-effort
+    // Decrement inventory and sync parent product inventory
+    const touchedSlugs = new Set<string>()
     for (const entry of validatedItems) {
       try {
+        const p = (await payload.findByID({
+          collection: 'products',
+          id: entry.product,
+          depth: 0,
+          overrideAccess: true,
+        })) as Product
+        if (p?.slug) touchedSlugs.add(p.slug)
+
         if (entry.variant) {
           const v = (await payload.findByID({
             collection: 'variants',
@@ -177,25 +187,41 @@ export async function POST(req: NextRequest) {
               data: { inventory: Math.max(0, v.inventory - entry.quantity) },
             })
           }
-        } else {
-          const p = (await payload.findByID({
+
+          // Recompute total product inventory across all its variants
+          const allVariants = await payload.find({
+            collection: 'variants',
+            limit: 100,
+            overrideAccess: true,
+            where: { product: { equals: entry.product } },
+          })
+          const sumStock = allVariants.docs.reduce(
+            (acc, vr) => acc + Math.max(0, Number(vr.inventory) || 0),
+            0,
+          )
+          await payload.update({
             collection: 'products',
             id: entry.product,
-            depth: 0,
             overrideAccess: true,
-          })) as Product
-          if (typeof p.inventory === 'number') {
-            await payload.update({
-              collection: 'products',
-              id: entry.product,
-              overrideAccess: true,
-              data: { inventory: Math.max(0, p.inventory - entry.quantity) },
-            })
-          }
+            data: { inventory: sumStock },
+          })
+        } else if (typeof p.inventory === 'number') {
+          await payload.update({
+            collection: 'products',
+            id: entry.product,
+            overrideAccess: true,
+            data: { inventory: Math.max(0, p.inventory - entry.quantity) },
+          })
         }
       } catch {
         // Non-fatal inventory update failure
       }
+    }
+
+    revalidatePath('/')
+    revalidatePath('/shop')
+    for (const slug of touchedSlugs) {
+      revalidatePath(`/products/${slug}`)
     }
 
     // Mark cart as purchased if cartId provided

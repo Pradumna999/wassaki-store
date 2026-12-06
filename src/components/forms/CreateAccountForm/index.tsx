@@ -12,11 +12,13 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { getSafeRedirect } from 'payload/shared'
 import React, { useCallback, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { toast } from 'sonner'
 
 type FormData = {
   name: string
   phone: string
   email: string
+  otpCode: string
   password: string
   passwordConfirm: string
 }
@@ -24,9 +26,12 @@ type FormData = {
 export const CreateAccountForm: React.FC = () => {
   const searchParams = useSearchParams()
   const allParams = searchParams.toString() ? `?${searchParams.toString()}` : ''
-  const { create } = useAuth()
+  const { create, sendOtp } = useAuth()
   const router = useRouter()
   const [loading, setLoading] = useState(false)
+  const [sendingOtp, setSendingOtp] = useState(false)
+  const [otpSentFor, setOtpSentFor] = useState<string | null>(null)
+  const [demoOtpHint, setDemoOtpHint] = useState<string | null>(null)
   const [error, setError] = useState<null | string>(null)
 
   const {
@@ -36,11 +41,40 @@ export const CreateAccountForm: React.FC = () => {
     getValues,
   } = useForm<FormData>()
 
+  const handleSendOtp = async () => {
+    setError(null)
+    const target = (getValues('phone') || getValues('email') || '').trim()
+    if (!target) {
+      setError('Enter your phone number or email first to receive an OTP.')
+      return
+    }
+
+    setSendingOtp(true)
+    try {
+      const res = await sendOtp({ identifier: target, purpose: 'register' })
+      setOtpSentFor(target)
+      setDemoOtpHint(res.demoOtp || null)
+      toast.success(
+        res.demoOtp
+          ? `OTP sent! Verification code: ${res.demoOtp}`
+          : 'A 6-digit verification OTP has been sent.',
+      )
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to send OTP.')
+    } finally {
+      setSendingOtp(false)
+    }
+  }
+
   const onSubmit = useCallback(
     async (data: FormData) => {
       setError(null)
       if (!data.email?.trim() && !data.phone?.trim()) {
-        setError('Please provide at least a phone number or an email address.')
+        setError('Please provide at least a valid phone number or an email address.')
+        return
+      }
+      if (!otpSentFor || !data.otpCode?.trim()) {
+        setError('Please request and enter the 6-digit verification OTP.')
         return
       }
 
@@ -52,8 +86,11 @@ export const CreateAccountForm: React.FC = () => {
           phone: data.phone || undefined,
           password: data.password,
           passwordConfirm: data.passwordConfirm,
+          otpCode: data.otpCode.trim(),
+          otpIdentifier: otpSentFor,
         })
 
+        toast.success('Account created & verified!')
         const redirect = getSafeRedirect({
           fallbackTo: `/account?success=${encodeURIComponent('Account created successfully')}`,
           redirectTo: searchParams.get('redirect') ?? '',
@@ -70,13 +107,14 @@ export const CreateAccountForm: React.FC = () => {
         setLoading(false)
       }
     },
-    [create, router, searchParams],
+    [create, otpSentFor, router, searchParams],
   )
 
   return (
     <form className="py-2" onSubmit={handleSubmit(onSubmit)}>
       <p className="mb-5 text-xs text-[#5b7068]">
-        Register with your phone number, email address, or both so you can sign in either way.
+        Register with your phone number (10–15 digits) or email address, verify with OTP, and start
+        shopping.
       </p>
 
       <Message error={error} />
@@ -98,7 +136,7 @@ export const CreateAccountForm: React.FC = () => {
 
         <FormItem>
           <Label htmlFor="phone" className="text-xs font-semibold text-[#0f4c3a]">
-            Phone Number (optional if email provided)
+            Phone Number (10–15 digits)
           </Label>
           <Input
             id="phone"
@@ -123,6 +161,42 @@ export const CreateAccountForm: React.FC = () => {
           />
           {errors.email && <FormError message={errors.email.message} />}
         </FormItem>
+
+        <div className="rounded-xl border border-[#dce6e1] bg-[#f2f8f5] p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[#0f4c3a]">OTP Verification</span>
+            <Button
+              type="button"
+              onClick={handleSendOtp}
+              disabled={sendingOtp}
+              className="rounded-lg bg-[#ea580c] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#0f4c3a] cursor-pointer"
+            >
+              {sendingOtp ? 'Sending...' : otpSentFor ? 'Resend OTP' : 'Send OTP'}
+            </Button>
+          </div>
+
+          {demoOtpHint && (
+            <div className="rounded-lg border border-[#fed7aa] bg-[#fff4ed] px-3 py-2 text-xs text-[#c2410c]">
+              Verification OTP: <strong className="tracking-widest">{demoOtpHint}</strong>
+            </div>
+          )}
+
+          <FormItem>
+            <Label htmlFor="otpCode" className="text-xs font-semibold text-[#0f4c3a]">
+              Enter 6-Digit OTP
+            </Label>
+            <Input
+              id="otpCode"
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              placeholder="6-digit verification code"
+              {...register('otpCode', { required: 'OTP verification is required.' })}
+              className="border-[#cfe0d7] bg-white tracking-widest"
+            />
+            {errors.otpCode && <FormError message={errors.otpCode.message} />}
+          </FormItem>
+        </div>
 
         <FormItem>
           <Label htmlFor="password" className="text-xs font-semibold text-[#0f4c3a]">
@@ -164,7 +238,7 @@ export const CreateAccountForm: React.FC = () => {
         type="submit"
         className="w-full rounded-xl bg-[#0f4c3a] py-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#ea580c] cursor-pointer"
       >
-        {loading ? 'Creating account...' : 'Create Account'}
+        {loading ? 'Verifying & Creating Account...' : 'Verify OTP & Create Account'}
       </Button>
 
       <div className="mt-5 text-center text-xs text-[#5b7068]">

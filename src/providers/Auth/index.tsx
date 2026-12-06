@@ -12,25 +12,34 @@ type ResetPassword = (args: {
 
 type ForgotPassword = (args: { email: string }) => Promise<void>
 
+type SendOtp = (args: {
+  identifier: string
+  purpose: 'login' | 'register'
+}) => Promise<{ sent: boolean; channel: 'phone' | 'email'; deliveryMode: string; demoOtp?: string }>
+
 type Create = (args: {
   name?: string
   email?: string
   phone?: string
   password: string
   passwordConfirm: string
+  otpCode: string
+  otpIdentifier?: string
 }) => Promise<User>
 
 type Login = (args: {
   identifier?: string
   email?: string
   phone?: string
-  password: string
+  password?: string
+  otpCode?: string
 }) => Promise<User>
 
 type Logout = () => Promise<void>
 
 type AuthContext = {
   create: Create
+  sendOtp: SendOtp
   forgotPassword: ForgotPassword
   login: Login
   logout: Logout
@@ -46,6 +55,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>()
   const [status, setStatus] = useState<'loggedIn' | 'loggedOut' | undefined>()
 
+  const sendOtp = useCallback<SendOtp>(async (args) => {
+    const res = await fetch('/api/auth/send-otp', {
+      body: JSON.stringify({
+        identifier: args.identifier,
+        purpose: args.purpose,
+      }),
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      method: 'POST',
+    })
+
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      throw new Error(data?.error || 'Unable to send OTP.')
+    }
+    return data
+  }, [])
+
   const create = useCallback<Create>(async (args) => {
     const res = await fetch('/api/auth/register', {
       body: JSON.stringify({
@@ -54,6 +83,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         phone: args.phone,
         password: args.password,
         passwordConfirm: args.passwordConfirm,
+        otpCode: args.otpCode,
+        otpIdentifier: args.otpIdentifier,
       }),
       credentials: 'include',
       headers: {
@@ -79,6 +110,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         email: args.email,
         phone: args.phone,
         password: args.password,
+        otpCode: args.otpCode,
       }),
       credentials: 'include',
       headers: {
@@ -187,6 +219,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     <Context.Provider
       value={{
         create,
+        sendOtp,
         forgotPassword,
         login,
         logout,

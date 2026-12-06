@@ -23,20 +23,36 @@ export function AddToCart({ product }: Props) {
     if (product.enableVariants && variants.length) {
       const variantId = searchParams.get('variant')
 
-      const validVariant = variants.find((variant) => {
-        if (typeof variant === 'object') {
-          return String(variant.id) === variantId
-        }
-        return String(variant) === variantId
-      })
+      if (variantId) {
+        const validVariant = variants.find((variant) => {
+          if (typeof variant === 'object') {
+            return String(variant.id) === variantId
+          }
+          return String(variant) === variantId
+        })
 
-      if (validVariant && typeof validVariant === 'object') {
-        return validVariant
+        if (validVariant && typeof validVariant === 'object') {
+          return validVariant
+        }
       }
+
+      const firstInStock = variants.find(
+        (variant) => typeof variant === 'object' && (variant.inventory ?? 0) > 0,
+      )
+      if (firstInStock && typeof firstInStock === 'object') return firstInStock
+      if (typeof variants[0] === 'object') return variants[0]
     }
 
     return undefined
   }, [product.enableVariants, searchParams, variants])
+
+  const isOutOfStock = useMemo(() => {
+    if (product.enableVariants) {
+      if (!selectedVariant) return true
+      return (selectedVariant.inventory ?? 0) <= 0
+    }
+    return (product.inventory ?? 0) <= 0
+  }, [product.enableVariants, product.inventory, selectedVariant])
 
   const addToCart = useCallback(
     (e: React.FormEvent<HTMLButtonElement>) => {
@@ -53,6 +69,8 @@ export function AddToCart({ product }: Props) {
   )
 
   const disabled = useMemo<boolean>(() => {
+    if (isOutOfStock) return true
+
     const existingItem = cart?.items?.find((item) => {
       const productID = typeof item.product === 'object' ? item.product?.id : item.product
       const variantID = item.variant
@@ -78,34 +96,20 @@ export function AddToCart({ product }: Props) {
       return existingQuantity >= (product.inventory || 0)
     }
 
-    if (product.enableVariants) {
-      if (!selectedVariant) {
-        return true
-      }
-
-      if (selectedVariant.inventory === 0) {
-        return true
-      }
-    } else {
-      if (product.inventory === 0) {
-        return true
-      }
-    }
-
     return false
-  }, [selectedVariant, cart?.items, product])
+  }, [isOutOfStock, selectedVariant, cart?.items, product])
 
   return (
     <Button
       aria-label="Add to bag"
       className={clsx(
-        'w-full rounded-xl bg-[#0f4c3a] py-6 text-sm font-bold tracking-wider text-white uppercase transition hover:bg-[#ea580c] cursor-pointer',
+        'w-full rounded-xl bg-[#0f4c3a] py-6 text-sm font-bold tracking-wider text-white uppercase transition hover:bg-[#ea580c] disabled:bg-[#dce6e1] disabled:text-[#5b7068] cursor-pointer',
       )}
       disabled={disabled || isLoading}
       onClick={addToCart}
       type="submit"
     >
-      {product.enableVariants && !selectedVariant ? 'Select a Size / Option' : '+ Add To Bag'}
+      {isOutOfStock ? 'Out of Stock' : '+ Add To Bag'}
     </Button>
   )
 }

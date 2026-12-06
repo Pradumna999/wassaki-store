@@ -1,4 +1,5 @@
-import { normalizePhone } from '@/collections/Users'
+import { findUserByIdentifier, verifyOtpRecord } from '@/utilities/authHelpers'
+import { extractDigits, isValidEmail, isValidPhone, normalizePhone } from '@/utilities/phone'
 import configPromise from '@payload-config'
 import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
@@ -12,29 +13,36 @@ export async function POST(req: NextRequest) {
       phone?: string
       password?: string
       passwordConfirm?: string
+      otpCode?: string
+      otpIdentifier?: string
     }
 
     const name = body.name?.trim() || undefined
     const rawEmail = body.email?.trim().toLowerCase() || ''
     const rawPhone = body.phone?.trim() || ''
-    const normalizedPhone = rawPhone ? normalizePhone(rawPhone) : ''
     const password = body.password || ''
     const passwordConfirm = body.passwordConfirm
+    const otpCode = (body.otpCode || '').trim()
 
-    if (!rawEmail && !normalizedPhone) {
+    if (!rawEmail && !rawPhone) {
       return NextResponse.json(
-        { error: 'Please provide an email address or a phone number.' },
+        { error: 'Please provide a valid phone number or email address.' },
         { status: 400 },
       )
     }
 
-    if (rawEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+    if (rawEmail && !isValidEmail(rawEmail)) {
       return NextResponse.json({ error: 'Please enter a valid email address.' }, { status: 400 })
     }
 
-    if (normalizedPhone && normalizedPhone.replace(/\D/g, '').length < 7) {
-      return NextResponse.json({ error: 'Please enter a valid phone number.' }, { status: 400 })
+    if (rawPhone && !isValidPhone(rawPhone)) {
+      return NextResponse.json(
+        { error: 'Please enter a valid 10 to 15 digit phone number.' },
+        { status: 400 },
+      )
     }
+
+    const normalizedPhone = rawPhone ? normalizePhone(rawPhone) : ''
 
     if (!password || password.length < 6) {
       return NextResponse.json(
@@ -47,29 +55,48 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Passwords do not match.' }, { status: 400 })
     }
 
+    const otpIdentifier = (body.otpIdentifier || normalizedPhone || rawEmail).trim()
+    if (!otpCode) {
+      return NextResponse.json(
+        { error: 'Please verify your phone or email with the 6-digit OTP first.' },
+        { status: 400 },
+      )
+    }
+
     const payload = await getPayload({ config: configPromise })
 
-    const emailToSave =
-      rawEmail || `${normalizedPhone.replace(/\D/g, '')}@phone.wassaki.store`
-
-    // Check existing email or phone
-    const existing = await payload.find({
-      collection: 'users',
-      overrideAccess: true,
-      limit: 1,
-      where: {
-        or: [
-          { email: { equals: emailToSave } },
-          ...(normalizedPhone ? [{ phone: { equals: normalizedPhone } }] : []),
-        ],
-      },
+    const otpCheck = await verifyOtpRecord(payload, {
+      identifier: otpIdentifier,
+      code: otpCode,
+      purpose: 'register',
     })
 
-    if (existing.docs.length > 0) {
+    if (!otpCheck.ok) {
       return NextResponse.json(
-        { error: 'An account with that email or phone number already exists.' },
+        { error: otpCheck.error || 'OTP verification failed.' },
+        { status: 400 },
+      )
+    }
+
+    const emailToSave =
+      rawEmail || `${extractDigits(normalizedPhone)}@phone.wassaki.store`
+
+    // Check duplicates by email or phone
+    const emailLookup = await findUserByIdentifier(payload, emailToSave)
+    if (emailLookup.user) {
+      return NextResponse.json(
+        { error: 'An account with this email address already exists.' },
         { status: 409 },
       )
+    }
+    if (normalizedPhone) {
+      const phoneLookup = await findUserByIdentifier(payload, normalizedPhone)
+      if (phoneLookup.user) {
+        return NextResponse.json(
+          { error: 'An account with this phone number already exists.' },
+          { status: 409 },
+        )
+      }
     }
 
     await payload.create({
