@@ -5,15 +5,18 @@ import type { Product } from '@/payload-types'
 import { GridTileImage } from '@/components/Grid/tile'
 import { Media } from '@/components/Media'
 import { Carousel, CarouselApi, CarouselContent, CarouselItem } from '@/components/ui/carousel'
+import NextImage from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import type { DefaultDocumentIDType } from 'payload'
 import React, { useEffect } from 'react'
 
 type Props = {
   gallery: NonNullable<Product['gallery']>
+  fallbackImageUrl?: string | null
+  title?: string
 }
 
-export const Gallery: React.FC<Props> = ({ gallery }) => {
+export const Gallery: React.FC<Props> = ({ gallery, fallbackImageUrl, title }) => {
   const searchParams = useSearchParams()
   const [manualIndex, setManualIndex] = React.useState<number | null>(null)
   const [api, setApi] = React.useState<CarouselApi>()
@@ -44,9 +47,24 @@ export const Gallery: React.FC<Props> = ({ gallery }) => {
     }
   }, [matchedIndex, api])
 
+  if (!gallery.length && fallbackImageUrl) {
+    return (
+      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-[#dce6e1] bg-[#f2f8f5]">
+        <NextImage
+          src={fallbackImageUrl}
+          alt={title || 'Wassaki clothing item'}
+          fill
+          priority
+          sizes="(max-width: 1024px) 100vw, 50vw"
+          className="object-cover"
+        />
+      </div>
+    )
+  }
+
   return (
     <div>
-      <div className="relative mb-5 aspect-[3/4] w-full overflow-hidden rounded-2xl border border-[#e7eaf2] bg-[#f6f2ee]">
+      <div className="relative mb-5 aspect-[3/4] w-full overflow-hidden rounded-2xl border border-[#dce6e1] bg-[#f2f8f5]">
         <Media
           resource={gallery[current].image}
           className="h-full w-full"
@@ -56,23 +74,25 @@ export const Gallery: React.FC<Props> = ({ gallery }) => {
         />
       </div>
 
-      <Carousel setApi={setApi} className="w-full" opts={{ align: 'start', loop: false }}>
-        <CarouselContent>
-          {gallery.map((item, i) => {
-            if (typeof item.image !== 'object') return null
+      {gallery.length > 1 && (
+        <Carousel setApi={setApi} className="w-full" opts={{ align: 'start', loop: false }}>
+          <CarouselContent>
+            {gallery.map((item, i) => {
+              if (typeof item.image !== 'object') return null
 
-            return (
-              <CarouselItem
-                className="basis-1/5 cursor-pointer"
-                key={`${item.image.id}-${i}`}
-                onClick={() => setManualIndex(i)}
-              >
-                <GridTileImage active={i === current} media={item.image} />
-              </CarouselItem>
-            )
-          })}
-        </CarouselContent>
-      </Carousel>
+              return (
+                <CarouselItem
+                  className="basis-1/5 cursor-pointer"
+                  key={`${item.image.id}-${i}`}
+                  onClick={() => setManualIndex(i)}
+                >
+                  <GridTileImage active={i === current} media={item.image} />
+                </CarouselItem>
+              )
+            })}
+          </CarouselContent>
+        </Carousel>
+      )}
     </div>
   )
 }

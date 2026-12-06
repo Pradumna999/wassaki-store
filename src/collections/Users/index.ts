@@ -2,11 +2,19 @@ import type { CollectionConfig } from 'payload'
 
 import { adminOnly } from '@/access/adminOnly'
 import { adminOnlyFieldAccess } from '@/access/adminOnlyFieldAccess'
-import { publicAccess } from '@/access/publicAccess'
 import { adminOrSelf } from '@/access/adminOrSelf'
+import { publicAccess } from '@/access/publicAccess'
 import { checkRole } from '@/access/utilities'
 
 import { ensureFirstUserIsAdmin } from './hooks/ensureFirstUserIsAdmin'
+
+export function normalizePhone(raw: string): string {
+  const trimmed = raw.trim()
+  const hasPlus = trimmed.startsWith('+')
+  const digits = trimmed.replace(/\D/g, '')
+  if (!digits) return ''
+  return hasPlus ? `+${digits}` : digits
+}
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -20,7 +28,7 @@ export const Users: CollectionConfig = {
   },
   admin: {
     group: 'Users',
-    defaultColumns: ['name', 'email', 'roles'],
+    defaultColumns: ['name', 'email', 'phone', 'roles'],
     useAsTitle: 'name',
   },
   auth: {
@@ -30,6 +38,25 @@ export const Users: CollectionConfig = {
     {
       name: 'name',
       type: 'text',
+    },
+    {
+      name: 'phone',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: {
+        description: 'Customer phone number for phone-based login and order updates.',
+      },
+      hooks: {
+        beforeValidate: [
+          ({ value }) => {
+            if (typeof value === 'string' && value.trim()) {
+              return normalizePhone(value)
+            }
+            return value || undefined
+          },
+        ],
+      },
     },
     {
       name: 'roles',

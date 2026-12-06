@@ -21,11 +21,24 @@ const nextConfig: NextConfig = {
       {
         pathname: '/api/media/file/**',
       },
+      {
+        pathname: '/products/**',
+      },
+      {
+        pathname: '/categories/**',
+      },
+      {
+        pathname: '/wassaki-logo.webp',
+      },
     ],
     qualities: [90, 100],
     remotePatterns: [
       {
         hostname: '*.public.blob.vercel-storage.com',
+        protocol: 'https',
+      },
+      {
+        hostname: '**',
         protocol: 'https',
       },
       ...[NEXT_PUBLIC_SERVER_URL /* 'https://example.com' */].map((item) => {

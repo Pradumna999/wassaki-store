@@ -45,45 +45,45 @@ export function CartModal() {
         <OpenCartButton quantity={totalQuantity} />
       </SheetTrigger>
 
-      <SheetContent className="flex flex-col border-l border-[#e7eaf2] bg-white text-[#18213c]">
-        <SheetHeader className="border-b border-[#e7eaf2] pb-4">
+      <SheetContent className="flex flex-col border-l border-[#dce6e1] bg-white text-[#13261f]">
+        <SheetHeader className="border-b border-[#dce6e1] pb-4">
           <SheetTitle
-            className="text-xl font-bold text-[#07164f]"
+            className="text-xl font-bold text-[#0f4c3a]"
             style={{ fontFamily: 'Georgia, serif' }}
           >
-            Shopping Cart
+            Shopping Bag
           </SheetTitle>
-          <SheetDescription className="text-xs text-[#737d97]">
-            Review your selected items and quantities.
+          <SheetDescription className="text-xs text-[#5b7068]">
+            Review your selected clothing items and quantities.
           </SheetDescription>
         </SheetHeader>
 
         {!cart || cart?.items?.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#eef3ff] text-[#2454ce]">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#f2f8f5] text-[#0f4c3a]">
               <ShoppingBag className="h-7 w-7" />
             </div>
             <p
-              className="text-lg font-bold text-[#07164f]"
+              className="text-lg font-bold text-[#0f4c3a]"
               style={{ fontFamily: 'Georgia, serif' }}
             >
-              Your cart is empty
+              Your bag is empty
             </p>
-            <p className="text-xs text-[#737d97]">
-              Explore the collection and add your favourite styles.
+            <p className="text-xs text-[#5b7068]">
+              Explore Women, Men &amp; Children&apos;s clothing and add your favourite styles.
             </p>
             <Button
               asChild
-              className="mt-2 rounded-full bg-[#07164f] text-white hover:bg-[#2454ce]"
+              className="mt-2 rounded-full bg-[#0f4c3a] text-white hover:bg-[#ea580c]"
             >
               <Link href="/shop" onClick={() => setIsOpen(false)}>
-                Explore Collection
+                Explore Apparel
               </Link>
             </Button>
           </div>
         ) : (
           <div className="flex grow flex-col justify-between overflow-hidden">
-            <ul className="grow divide-y divide-[#e7eaf2] overflow-auto px-4 py-2">
+            <ul className="grow divide-y divide-[#dce6e1] overflow-auto px-4 py-2">
               {cart?.items?.map((item, i) => {
                 const product = item.product as Product | number | null | undefined
                 const variant = item.variant as Variant | number | null | undefined
@@ -129,6 +129,8 @@ export function CartModal() {
                   }
                 }
 
+                const imageUrl = image?.url || product.externalImageUrl || null
+
                 return (
                   <li className="flex w-full flex-col" key={item.id || i}>
                     <div className="relative flex w-full flex-row justify-between gap-3 py-4">
@@ -140,24 +142,24 @@ export function CartModal() {
                         href={`/products/${(item.product as Product)?.slug}`}
                         onClick={() => setIsOpen(false)}
                       >
-                        <div className="relative h-20 w-16 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-[#e7eaf2] bg-[#eef3ff]">
-                          {image?.url && (
+                        <div className="relative h-20 w-16 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-[#dce6e1] bg-[#f2f8f5]">
+                          {imageUrl && (
                             <Image
                               alt={image?.alt || product?.title || ''}
                               className="h-full w-full object-cover"
                               height={94}
-                              src={image.url}
+                              src={imageUrl}
                               width={94}
                             />
                           )}
                         </div>
 
                         <div className="flex flex-1 flex-col justify-center min-w-0">
-                          <span className="text-sm font-bold leading-tight text-[#07164f] truncate">
+                          <span className="text-sm font-bold leading-tight text-[#0f4c3a] truncate">
                             {product?.title}
                           </span>
                           {isVariant && variant ? (
-                            <p className="mt-1 text-xs text-[#737d97] capitalize">
+                            <p className="mt-1 text-xs text-[#5b7068] capitalize">
                               {variant.options
                                 ?.map((option: number | VariantOption) => {
                                   if (typeof option === 'object') return option.label
@@ -174,12 +176,12 @@ export function CartModal() {
                         {typeof price === 'number' && (
                           <Price
                             amount={price}
-                            className="text-right text-sm font-bold text-[#07164f]"
+                            className="text-right text-sm font-bold text-[#0f4c3a]"
                           />
                         )}
-                        <div className="ml-auto flex h-8 flex-row items-center rounded-lg border border-[#d9dfed] bg-[#eef3ff]/50">
+                        <div className="ml-auto flex h-8 flex-row items-center rounded-lg border border-[#cfe0d7] bg-[#f2f8f5]">
                           <EditItemQuantityButton item={item} type="minus" />
-                          <p className="w-6 text-center text-xs font-semibold text-[#07164f]">
+                          <p className="w-6 text-center text-xs font-semibold text-[#0f4c3a]">
                             {item.quantity}
                           </p>
                           <EditItemQuantityButton item={item} type="plus" />
@@ -191,26 +193,26 @@ export function CartModal() {
               })}
             </ul>
 
-            <div className="border-t border-[#e7eaf2] bg-[#eef3ff]/60 px-5 py-4">
-              <div className="mb-3 space-y-1.5 text-xs text-[#737d97]">
+            <div className="border-t border-[#dce6e1] bg-[#f2f8f5] px-5 py-4">
+              <div className="mb-3 space-y-1.5 text-xs text-[#5b7068]">
                 <div className="flex items-center justify-between">
                   <span>Delivery</span>
-                  <span className="font-medium text-[#07164f]">Calculated at dispatch</span>
+                  <span className="font-medium text-[#0f4c3a]">Free standard shipping</span>
                 </div>
                 {typeof cart?.subtotal === 'number' && (
-                  <div className="flex items-center justify-between border-t border-[#d9dfed] pt-2.5 text-base font-bold text-[#07164f]">
+                  <div className="flex items-center justify-between border-t border-[#cfe0d7] pt-2.5 text-base font-bold text-[#0f4c3a]">
                     <span>Total</span>
-                    <Price amount={cart?.subtotal} className="text-right text-base text-[#07164f]" />
+                    <Price amount={cart?.subtotal} className="text-right text-base text-[#0f4c3a]" />
                   </div>
                 )}
               </div>
 
               <Button
                 asChild
-                className="w-full rounded-xl bg-[#07164f] py-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#2454ce]"
+                className="w-full rounded-xl bg-[#0f4c3a] py-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#ea580c]"
               >
                 <Link href="/checkout" onClick={() => setIsOpen(false)}>
-                  Proceed to Buy
+                  Proceed to Checkout
                 </Link>
               </Button>
             </div>

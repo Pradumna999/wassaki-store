@@ -21,9 +21,9 @@ export default async function CreateAccount() {
 
   return (
     <div className="container py-12">
-      <div className="mx-auto max-w-xl rounded-2xl border border-[#e7eaf2] bg-white p-8 shadow-[0_6px_24px_rgba(7,22,79,0.06)]">
+      <div className="mx-auto max-w-xl rounded-2xl border border-[#dce6e1] bg-white p-8 shadow-[0_6px_24px_rgba(15,76,58,0.06)]">
         <h1
-          className="mb-2 text-2xl sm:text-3xl font-bold text-[#07164f]"
+          className="mb-2 text-2xl sm:text-3xl font-bold text-[#0f4c3a]"
           style={{ fontFamily: 'Georgia, serif' }}
         >
           Create Your Wassaki Account

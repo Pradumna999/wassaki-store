@@ -5,8 +5,10 @@ import { Price } from '@/components/Price'
 import type { Category, Media as MediaType, Product, Variant, VariantOption } from '@/payload-types'
 import { useWishlist } from '@/providers/Wishlist'
 import { cn } from '@/utilities/cn'
+import type { RatingSummary } from '@/utilities/getProductRatings'
 import { useCart } from '@payloadcms/plugin-ecommerce/client/react'
-import { Plus } from 'lucide-react'
+import { Plus, Star } from 'lucide-react'
+import NextImage from 'next/image'
 import Link from 'next/link'
 import React, { useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -14,6 +16,7 @@ import { toast } from 'sonner'
 type Props = {
   product: Partial<Product>
   priority?: boolean
+  ratingSummary?: RatingSummary
 }
 
 type SizeChip = {
@@ -37,7 +40,7 @@ function shortenSizeLabel(label: string): string {
   return label
 }
 
-export const ProductGridItem: React.FC<Props> = ({ product, priority = false }) => {
+export const ProductGridItem: React.FC<Props> = ({ product, priority = false, ratingSummary }) => {
   const { addItem, isLoading } = useCart()
   const { isWishlisted, toggleWishlist } = useWishlist()
 
@@ -116,8 +119,7 @@ export const ProductGridItem: React.FC<Props> = ({ product, priority = false }) 
     return max
   }, [variants, activePrice])
 
-  // Honor compareAtPriceInUSD if added in CMS; otherwise fall back to variant ceiling or 25% compare-at reference
-  const explicitCompareAt = (product as { compareAtPriceInUSD?: number | null }).compareAtPriceInUSD
+  const explicitCompareAt = product.compareAtPriceInUSD
   const compareAtPrice =
     typeof explicitCompareAt === 'number' && activePrice && explicitCompareAt > activePrice
       ? explicitCompareAt
@@ -152,12 +154,14 @@ export const ProductGridItem: React.FC<Props> = ({ product, priority = false }) 
     return false
   }, [product.gallery, product.meta?.image, activeVariant])
 
+  const fallbackImageUrl = product.externalImageUrl || null
+
   const categoryLabel = useMemo(() => {
     const firstCat = product.categories?.[0]
     if (firstCat && typeof firstCat === 'object') {
       return (firstCat as Category).title
     }
-    return 'Wassaki edit'
+    return 'Wassaki Apparel'
   }, [product.categories])
 
   const productId = product.id ?? product.slug ?? product.title ?? ''
@@ -182,8 +186,8 @@ export const ProductGridItem: React.FC<Props> = ({ product, priority = false }) 
       title: product.title || 'Wassaki Style',
       priceInUSD: activePrice ?? null,
       compareAtPriceInUSD: compareAtPrice ?? null,
-      imageUrl: activeImage ? activeImage.url || null : null,
-      imageAlt: activeImage ? activeImage.alt || product.title || null : product.title || null,
+      imageUrl: (activeImage && activeImage.url) || fallbackImageUrl,
+      imageAlt: (activeImage && activeImage.alt) || product.title || null,
       categoryLabel,
     })
   }
@@ -197,13 +201,13 @@ export const ProductGridItem: React.FC<Props> = ({ product, priority = false }) 
       product: product.id,
       variant: activeVariant?.id ?? undefined,
     }).then(() => {
-      toast.success(`Added ${product.title} to cart`)
+      toast.success(`Added ${product.title} to bag`)
     })
   }
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-[13px] border border-[#e7eaf2] bg-white transition hover:border-[#dce5ff] hover:shadow-[0_6px_22px_rgba(7,22,79,0.08)]">
-      <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#f6f2ee]">
+    <article className="group relative flex flex-col overflow-hidden rounded-[14px] border border-[#dce6e1] bg-white transition hover:border-[#ea580c]/50 hover:shadow-[0_8px_26px_rgba(15,76,58,0.1)]">
+      <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#f2f8f5]">
         <Link href={productHref} className="block h-full w-full">
           {activeImage ? (
             <Media
@@ -215,21 +219,42 @@ export const ProductGridItem: React.FC<Props> = ({ product, priority = false }) 
               resource={activeImage}
               width={360}
             />
+          ) : fallbackImageUrl ? (
+            <NextImage
+              src={fallbackImageUrl}
+              alt={product.title || 'Wassaki clothing item'}
+              fill
+              sizes="(max-width: 768px) 50vw, 25vw"
+              priority={priority}
+              loading={priority ? undefined : 'lazy'}
+              className="object-cover transition duration-300 ease-in-out group-hover:scale-105"
+            />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-[#eef3ff] text-2xl font-bold italic text-[#07164f]" style={{ fontFamily: 'Georgia, serif' }}>
+            <div
+              className="flex h-full w-full items-center justify-center bg-[#f2f8f5] text-2xl font-bold italic text-[#0f4c3a]"
+              style={{ fontFamily: 'Georgia, serif' }}
+            >
               WC
             </div>
           )}
         </Link>
 
+        {product.occasion && (
+          <span className="absolute left-2.5 top-2.5 rounded-full bg-[#0f4c3a]/90 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+            {product.occasion}
+          </span>
+        )}
+
         <button
           type="button"
           onClick={handleToggleWishlist}
-          aria-label={wishlisted ? `Remove ${product.title} from wishlist` : `Add ${product.title} to wishlist`}
+          aria-label={
+            wishlisted ? `Remove ${product.title} from wishlist` : `Add ${product.title} to wishlist`
+          }
           aria-pressed={wishlisted}
           className={cn(
             'heart absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full border-0 bg-white/95 text-lg shadow-sm transition hover:scale-105 cursor-pointer',
-            wishlisted ? 'on text-[#df4775]' : 'text-[#526080]',
+            wishlisted ? 'on text-[#ea580c]' : 'text-[#5b7068]',
           )}
         >
           {wishlisted ? '♥' : '♡'}
@@ -237,13 +262,27 @@ export const ProductGridItem: React.FC<Props> = ({ product, priority = false }) 
       </div>
 
       <div className="flex flex-1 flex-col p-3">
-        <Link href={productHref} className="block">
-          <h3 className="min-h-[34px] text-[13px] font-bold leading-snug text-[#18213c] line-clamp-2 group-hover:text-[#2454ce]">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#15614a]">
+            {categoryLabel}
+          </span>
+          {ratingSummary && ratingSummary.count > 0 && (
+            <span className="inline-flex items-center gap-0.5 rounded-full bg-[#fff4ed] px-1.5 py-0.5 text-[10px] font-bold text-[#c2410c]">
+              <Star className="h-2.5 w-2.5 fill-[#ea580c] text-[#ea580c]" />
+              {ratingSummary.average} ({ratingSummary.count})
+            </span>
+          )}
+        </div>
+
+        <Link href={productHref} className="mt-1 block">
+          <h3 className="min-h-[34px] text-[13px] font-bold leading-snug text-[#13261f] line-clamp-2 group-hover:text-[#ea580c]">
             {product.title}
           </h3>
         </Link>
 
-        <div className="mt-1 text-[11px] text-[#737d97]">{categoryLabel}</div>
+        {product.fabric && (
+          <div className="mt-0.5 text-[11px] text-[#5b7068] truncate">{product.fabric}</div>
+        )}
 
         {sizeChips.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Available sizes">
@@ -259,8 +298,8 @@ export const ProductGridItem: React.FC<Props> = ({ product, priority = false }) 
                   className={cn(
                     'rounded-md border px-2 py-0.5 text-[10px] font-bold transition cursor-pointer',
                     isSelected
-                      ? 'border-[#07164f] bg-[#07164f] text-white'
-                      : 'border-[#d9dfed] bg-white text-[#07164f] hover:border-[#2454ce] hover:bg-[#eef3ff]',
+                      ? 'border-[#0f4c3a] bg-[#0f4c3a] text-white'
+                      : 'border-[#cfe0d7] bg-white text-[#0f4c3a] hover:border-[#ea580c] hover:bg-[#fff4ed]',
                     !chip.inStock && 'opacity-40 line-through cursor-not-allowed',
                   )}
                 >
@@ -276,35 +315,33 @@ export const ProductGridItem: React.FC<Props> = ({ product, priority = false }) 
             <Price
               as="span"
               amount={activePrice}
-              className="text-sm font-bold text-[#07164f]"
+              className="text-sm font-bold text-[#0f4c3a]"
             />
           )}
           {typeof compareAtPrice === 'number' && activePrice && compareAtPrice > activePrice && (
             <Price
               as="span"
               amount={compareAtPrice}
-              className="old text-[11px] text-[#8991a5] line-through"
+              className="old text-[11px] text-[#899690] line-through"
             />
           )}
         </div>
-
-        <div className="mt-1 text-[10px] font-medium text-[#2454ce]">Wassaki edit</div>
 
         <div className="mt-auto flex items-center gap-2 pt-3">
           <button
             type="button"
             disabled={isOutOfStock || isLoading || !product.id}
             onClick={handleQuickAdd}
-            aria-label={isOutOfStock ? 'Out of stock' : `Add ${product.title} to cart`}
-            title={isOutOfStock ? 'Out of stock' : 'Add to cart'}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#07164f] text-white transition hover:bg-[#2454ce] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+            aria-label={isOutOfStock ? 'Out of stock' : `Add ${product.title} to bag`}
+            title={isOutOfStock ? 'Out of stock' : 'Add to bag'}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#ea580c] text-white transition hover:bg-[#0f4c3a] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
           >
             <Plus className="h-4 w-4" />
           </button>
 
           <Link
             href={productHref}
-            className="flex-1 rounded-[7px] border border-[#07164f] bg-white py-1.5 text-center text-[11px] font-bold tracking-wide text-[#07164f] transition hover:bg-[#eef3ff]"
+            className="flex-1 rounded-[8px] border border-[#0f4c3a] bg-white py-1.5 text-center text-[11px] font-bold tracking-wide text-[#0f4c3a] transition hover:bg-[#f2f8f5]"
           >
             VIEW
           </Link>

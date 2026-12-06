@@ -4,6 +4,7 @@ import { Price } from '@/components/Price'
 import { Button } from '@/components/ui/button'
 import { Media as MediaType, Order, Product, Variant } from '@/payload-types'
 import { formatDateTime } from '@/utilities/formatDateTime'
+import NextImage from 'next/image'
 import Link from 'next/link'
 
 type Props = {
@@ -60,11 +61,19 @@ export const ProductItem: React.FC<Props> = ({
 
   return (
     <div className="flex items-center gap-4">
-      <div className="flex items-stretch justify-stretch h-20 w-20 p-2 rounded-lg border">
+      <div className="flex items-stretch justify-stretch h-20 w-20 p-2 rounded-lg border border-[#dce6e1] bg-[#f2f8f5]">
         <div className="relative w-full h-full">
-          {image && typeof image !== 'string' && (
+          {image && typeof image !== 'string' ? (
             <Media className="" fill imgClassName="rounded-lg object-cover" resource={image} />
-          )}
+          ) : product.externalImageUrl ? (
+            <NextImage
+              src={product.externalImageUrl}
+              alt={title}
+              fill
+              sizes="80px"
+              className="rounded-lg object-cover"
+            />
+          ) : null}
         </div>
       </div>
       <div className="flex grow justify-between items-center">

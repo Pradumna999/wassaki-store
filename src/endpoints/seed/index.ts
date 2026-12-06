@@ -9,6 +9,7 @@ import { imageHatData } from './image-hat'
 import { imageTshirtBlackData } from './image-tshirt-black'
 import { imageTshirtWhiteData } from './image-tshirt-white'
 import { imageHero1Data } from './image-hero-1'
+import { ensureClothingCatalogSeeded } from './seedClothingCatalog'
 import { Address, Transaction, VariantOption } from '@/payload-types'
 
 const collections: CollectionSlug[] = [
@@ -572,6 +573,8 @@ export const seed = async ({
       },
     }),
   ])
+
+  await ensureClothingCatalogSeeded(payload)
 
   payload.logger.info('Seeded database successfully!')
 }

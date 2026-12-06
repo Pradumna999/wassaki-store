@@ -49,8 +49,13 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
     variants: true,
     enableVariants: true,
     gallery: true,
+    externalImageUrl: true,
+    compareAtPriceInUSD: true,
+    fabric: true,
+    occasion: true,
     priceInUSD: true,
     inventory: true,
+    categories: true,
     meta: true,
   },
   fields: [
@@ -80,7 +85,7 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
             {
               name: 'gallery',
               type: 'array',
-              minRows: 1,
+              minRows: 0,
               fields: [
                 {
                   name: 'image',
@@ -133,6 +138,15 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
             },
 
             {
+              name: 'externalImageUrl',
+              type: 'text',
+              label: 'External / Fallback Image URL',
+              admin: {
+                description:
+                  'Optional image URL or /products/... path used when no media upload is attached.',
+              },
+            },
+            {
               name: 'layout',
               type: 'blocks',
               blocks: [CallToAction, Content, MediaBlock],
@@ -143,6 +157,36 @@ export const ProductsCollection: CollectionOverride = ({ defaultCollection }) =>
         {
           fields: [
             ...defaultCollection.fields,
+            {
+              name: 'compareAtPriceInUSD',
+              type: 'number',
+              label: 'Compare-at Price (cents)',
+              admin: {
+                description: 'Original MRP price in cents for strikethrough discount display (e.g. 3499 = $34.99).',
+              },
+            },
+            {
+              name: 'fabric',
+              type: 'text',
+              label: 'Fabric / Material',
+              admin: {
+                description: 'e.g., 100% Breathable Cotton, Chanderi Silk Blend',
+              },
+            },
+            {
+              name: 'occasion',
+              type: 'text',
+              label: 'Occasion / Edit',
+              admin: {
+                description: 'e.g., Festive Edit, Everyday Wear, Party Wear',
+              },
+            },
+            {
+              name: 'careInstructions',
+              type: 'text',
+              label: 'Care Instructions',
+              defaultValue: 'Follow the garment care label supplied with the product.',
+            },
             {
               name: 'relatedProducts',
               type: 'relationship',

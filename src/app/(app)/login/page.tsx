@@ -21,18 +21,18 @@ export default async function Login() {
 
   return (
     <div className="container">
-      <div className="max-w-xl mx-auto my-12 rounded-2xl border border-[#e7eaf2] bg-white p-8 shadow-[0_6px_24px_rgba(7,22,79,0.06)]">
+      <div className="max-w-xl mx-auto my-12 rounded-2xl border border-[#dce6e1] bg-white p-8 shadow-[0_6px_24px_rgba(15,76,58,0.06)]">
         <RenderParams />
 
         <h1
-          className="mb-2 text-2xl sm:text-3xl font-bold text-[#07164f]"
+          className="mb-2 text-2xl sm:text-3xl font-bold text-[#0f4c3a]"
           style={{ fontFamily: 'Georgia, serif' }}
         >
           Welcome to Wassaki
         </h1>
-        <p className="mb-6 text-xs text-[#737d97]">
-          Sign in to manage your account, saved addresses, and order history. Store admins can{' '}
-          <Link href="/admin/collections/users" className="font-semibold text-[#2454ce] underline">
+        <p className="mb-6 text-xs text-[#5b7068]">
+          Sign in with your phone number or email to manage your account, addresses, and orders. Store admins can{' '}
+          <Link href="/admin/collections/users" className="font-semibold text-[#ea580c] underline">
             log in to the admin dashboard
           </Link>
           .

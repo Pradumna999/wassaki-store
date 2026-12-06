@@ -33,6 +33,7 @@ export async function getCategoryPortraits(): Promise<CategoryPortraitItem[]> {
         select: {
           categories: true,
           gallery: true,
+          externalImageUrl: true,
           meta: true,
           title: true,
         },
@@ -48,21 +49,24 @@ export async function getCategoryPortraits(): Promise<CategoryPortraitItem[]> {
         prod.meta?.image && typeof prod.meta.image === 'object'
           ? (prod.meta.image as Media)
           : null
-      const chosen = galleryMedia?.url ? galleryMedia : metaMedia?.url ? metaMedia : null
-      if (!chosen?.url || !prod.categories?.length) continue
+      const chosenUrl =
+        galleryMedia?.url || metaMedia?.url || prod.externalImageUrl || null
+      const chosenAlt = galleryMedia?.alt || metaMedia?.alt || prod.title
+      if (!chosenUrl || !prod.categories?.length) continue
 
       for (const cat of prod.categories) {
         const catId = typeof cat === 'object' ? String(cat.id) : String(cat)
         if (!categoryImageMap.has(catId)) {
           categoryImageMap.set(catId, {
-            url: chosen.url,
-            alt: chosen.alt || prod.title,
+            url: chosenUrl,
+            alt: chosenAlt,
           })
         }
       }
     }
 
-    return categoriesRes.docs.map((cat) => {
+    const priorityOrder = ['women', 'men', 'children']
+    const mapped = categoriesRes.docs.map((cat) => {
       const fallback = categoryImageMap.get(String(cat.id))
       return {
         id: cat.id,
@@ -71,6 +75,15 @@ export async function getCategoryPortraits(): Promise<CategoryPortraitItem[]> {
         imageUrl: fallback?.url || null,
         imageAlt: fallback?.alt || cat.title,
       }
+    })
+
+    return mapped.sort((a, b) => {
+      const aIdx = priorityOrder.indexOf((a.slug || '').toLowerCase())
+      const bIdx = priorityOrder.indexOf((b.slug || '').toLowerCase())
+      if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx
+      if (aIdx !== -1) return -1
+      if (bIdx !== -1) return 1
+      return a.title.localeCompare(b.title)
     })
   } catch {
     return []

@@ -20,7 +20,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       </Suspense>
 
       <div className="flex flex-col md:flex-row items-start justify-between gap-10 md:gap-8">
-        <aside className="w-full flex-none flex flex-col gap-6 md:w-52 rounded-2xl border border-[#e7eaf2] bg-[#eef3ff]/40 p-5">
+        <aside className="w-full flex-none flex flex-col gap-6 md:w-52 rounded-2xl border border-[#dce6e1] bg-[#f2f8f5]/70 p-5">
           <Categories />
           <FilterList list={sorting} title="Sort by" />
         </aside>

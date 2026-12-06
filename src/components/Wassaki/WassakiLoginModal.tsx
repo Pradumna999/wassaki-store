@@ -11,11 +11,14 @@ import { toast } from 'sonner'
 
 export const WassakiLoginModal: React.FC = () => {
   const { isOpen, mode, closeModal, setMode } = useLoginModal()
-  const { setUser } = useAuth()
+  const { login, create } = useAuth()
   const router = useRouter()
 
+  const [loginMethod, setLoginMethod] = useState<'phone' | 'email'>('phone')
   const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [passwordConfirm, setPasswordConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -40,87 +43,65 @@ export const WassakiLoginModal: React.FC = () => {
 
   if (!isOpen) return null
 
-  const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL || ''
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
 
-    if (!email.trim() || !password) {
-      setError('Please enter your email and password.')
-      return
-    }
-
-    if (mode === 'register' && password !== passwordConfirm) {
-      setError('Passwords do not match.')
-      return
+    if (mode === 'login') {
+      if (!identifier.trim() || !password) {
+        setError(
+          loginMethod === 'phone'
+            ? 'Please enter your phone number and password.'
+            : 'Please enter your email address and password.',
+        )
+        return
+      }
+    } else {
+      if (!phone.trim() && !email.trim()) {
+        setError('Please enter a phone number or email address.')
+        return
+      }
+      if (!password || password.length < 6) {
+        setError('Password must be at least 6 characters.')
+        return
+      }
+      if (password !== passwordConfirm) {
+        setError('Passwords do not match.')
+        return
+      }
     }
 
     setSubmitting(true)
     try {
       if (mode === 'register') {
-        const createRes = await fetch(`${serverUrl}/api/users`, {
-          method: 'POST',
-          credentials: 'include',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: name.trim() || undefined,
-            email: email.trim(),
-            password,
-            passwordConfirm,
-          }),
-        })
-
-        const createData = await createRes.json().catch(() => ({}))
-        if (!createRes.ok) {
-          const msg =
-            createData?.errors?.[0]?.message ||
-            createData?.message ||
-            'Unable to create account. Please verify your details.'
-          setError(msg)
-          setSubmitting(false)
-          return
-        }
-      }
-
-      const loginRes = await fetch(`${serverUrl}/api/users/login`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: email.trim(),
+        await create({
+          name: name.trim() || undefined,
+          phone: phone.trim() || undefined,
+          email: email.trim() || undefined,
           password,
-        }),
-      })
-
-      const loginData = await loginRes.json().catch(() => ({}))
-      if (!loginRes.ok || loginData?.errors?.length) {
-        const msg =
-          loginData?.errors?.[0]?.message ||
-          loginData?.message ||
-          'Invalid email or password. Please try again.'
-        setError(msg)
-        setSubmitting(false)
-        return
+          passwordConfirm,
+        })
+        toast.success('Welcome to Wassaki Collection! Account created.')
+      } else {
+        await login({
+          identifier: identifier.trim(),
+          password,
+        })
+        toast.success('Welcome back to Wassaki Collection!')
       }
 
-      if (loginData?.user) {
-        setUser(loginData.user)
-      }
-
-      toast.success(
-        mode === 'register'
-          ? 'Welcome to Wassaki Collection! Account created.'
-          : 'Welcome back to Wassaki Collection!',
-      )
+      setIdentifier('')
       setEmail('')
+      setPhone('')
       setPassword('')
       setPasswordConfirm('')
       setName('')
       closeModal()
       router.refresh()
-    } catch {
-      setError('An unexpected error occurred. Please try again.')
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to authenticate. Please verify your details.',
+      )
     } finally {
       setSubmitting(false)
     }
@@ -132,22 +113,22 @@ export const WassakiLoginModal: React.FC = () => {
       role="dialog"
       aria-modal="true"
       aria-label="Sign in to Wassaki Collection"
-      className="fixed inset-0 z-[99998] flex items-center justify-center bg-gradient-to-br from-[#07164f]/90 via-[#12368f]/90 to-[#2454ce]/90 p-5 backdrop-blur-sm"
+      className="fixed inset-0 z-[99998] flex items-center justify-center bg-gradient-to-br from-[#0b3b2d]/90 via-[#0f4c3a]/90 to-[#c2410c]/85 p-5 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) handleClose()
       }}
     >
-      <div className="relative w-full max-w-[420px] rounded-3xl bg-white p-7 text-center text-[#18213c] shadow-[0_20px_65px_rgba(2,11,43,0.45)]">
+      <div className="relative w-full max-w-[430px] rounded-3xl bg-white p-7 text-center text-[#13261f] shadow-[0_20px_65px_rgba(11,59,45,0.45)]">
         <button
           type="button"
           onClick={handleClose}
           aria-label="Close sign in dialog"
-          className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-[#e7eaf2] text-[#536080] transition hover:bg-[#eef3ff] hover:text-[#07164f] cursor-pointer"
+          className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-[#dce6e1] text-[#5b7068] transition hover:bg-[#f2f8f5] hover:text-[#0f4c3a] cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>
 
-        <div className="mx-auto relative h-20 w-20 overflow-hidden rounded-full border-2 border-[#dce5ff] shadow-md">
+        <div className="mx-auto relative h-20 w-20 overflow-hidden rounded-full border-2 border-[#fed7aa] shadow-md">
           <Image
             src="/wassaki-logo.webp"
             alt="Wassaki Collection logo"
@@ -158,25 +139,25 @@ export const WassakiLoginModal: React.FC = () => {
         </div>
 
         <h2
-          className="mt-4 text-2xl font-bold text-[#07164f]"
+          className="mt-4 text-2xl font-bold text-[#0f4c3a]"
           style={{ fontFamily: 'Georgia, serif' }}
         >
           Welcome to Wassaki
         </h2>
         <p
-          className="mt-1 text-sm italic text-[#5369a8]"
+          className="mt-1 text-sm italic text-[#ea580c]"
           style={{ fontFamily: 'Georgia, serif' }}
         >
           Wear Wassaki Wear Elegance
         </p>
-        <p className="mt-2 mb-5 text-xs text-[#737d97]">
+        <p className="mt-2 mb-4 text-xs text-[#5b7068]">
           {mode === 'login'
-            ? 'Sign in to manage your orders, addresses & saved styles.'
-            : 'Create your Wassaki Collection customer account.'}
+            ? 'Sign in with your phone number or email address.'
+            : 'Create an account with your phone number or email.'}
         </p>
 
         <div
-          className="mb-4 flex gap-1 rounded-xl bg-[#eef3ff] p-1"
+          className="mb-3 flex gap-1 rounded-xl bg-[#f2f8f5] p-1 border border-[#dce6e1]"
           role="tablist"
           aria-label="Choose account action"
         >
@@ -188,10 +169,10 @@ export const WassakiLoginModal: React.FC = () => {
               setError(null)
               setMode('login')
             }}
-            className={`flex-1 rounded-lg py-2.5 text-xs font-bold transition cursor-pointer ${
+            className={`flex-1 rounded-lg py-2 text-xs font-bold transition cursor-pointer ${
               mode === 'login'
-                ? 'bg-[#1747bd] text-white shadow-sm'
-                : 'bg-transparent text-[#536080] hover:text-[#07164f]'
+                ? 'bg-[#0f4c3a] text-white shadow-sm'
+                : 'bg-transparent text-[#5b7068] hover:text-[#0f4c3a]'
             }`}
           >
             Sign In
@@ -204,39 +185,96 @@ export const WassakiLoginModal: React.FC = () => {
               setError(null)
               setMode('register')
             }}
-            className={`flex-1 rounded-lg py-2.5 text-xs font-bold transition cursor-pointer ${
+            className={`flex-1 rounded-lg py-2 text-xs font-bold transition cursor-pointer ${
               mode === 'register'
-                ? 'bg-[#1747bd] text-white shadow-sm'
-                : 'bg-transparent text-[#536080] hover:text-[#07164f]'
+                ? 'bg-[#0f4c3a] text-white shadow-sm'
+                : 'bg-transparent text-[#5b7068] hover:text-[#0f4c3a]'
             }`}
           >
             Create Account
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-3 text-left" noValidate>
-          {mode === 'register' && (
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Full name (optional)"
-              aria-label="Full name"
-              autoComplete="name"
-              className="w-full rounded-xl border border-[#d9dfed] px-3.5 py-3 text-sm text-[#18213c] outline-none transition focus:border-[#2454ce] focus:ring-2 focus:ring-[#2454ce]/15"
-            />
-          )}
+        {mode === 'login' && (
+          <div className="mb-3 flex justify-center gap-2 text-[11px]">
+            <button
+              type="button"
+              onClick={() => {
+                setLoginMethod('phone')
+                setIdentifier('')
+                setError(null)
+              }}
+              className={`rounded-full px-3 py-1 font-semibold transition cursor-pointer ${
+                loginMethod === 'phone'
+                  ? 'bg-[#ea580c] text-white'
+                  : 'bg-[#fff4ed] text-[#c2410c] hover:bg-[#fed7aa]/50'
+              }`}
+            >
+              Use Phone
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLoginMethod('email')
+                setIdentifier('')
+                setError(null)
+              }}
+              className={`rounded-full px-3 py-1 font-semibold transition cursor-pointer ${
+                loginMethod === 'email'
+                  ? 'bg-[#ea580c] text-white'
+                  : 'bg-[#fff4ed] text-[#c2410c] hover:bg-[#fed7aa]/50'
+              }`}
+            >
+              Use Email
+            </button>
+          </div>
+        )}
 
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email address"
-            aria-label="Email address"
-            autoComplete="email"
-            className="w-full rounded-xl border border-[#d9dfed] px-3.5 py-3 text-sm text-[#18213c] outline-none transition focus:border-[#2454ce] focus:ring-2 focus:ring-[#2454ce]/15"
-          />
+        <form onSubmit={handleSubmit} className="space-y-3 text-left" noValidate>
+          {mode === 'login' ? (
+            <input
+              type={loginMethod === 'phone' ? 'tel' : 'email'}
+              required
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder={
+                loginMethod === 'phone' ? 'Phone number (e.g. +91 9876543210)' : 'Email address'
+              }
+              aria-label={loginMethod === 'phone' ? 'Phone number' : 'Email address'}
+              autoComplete={loginMethod === 'phone' ? 'tel' : 'email'}
+              className="w-full rounded-xl border border-[#cfe0d7] px-3.5 py-3 text-sm text-[#13261f] outline-none transition focus:border-[#0f4c3a] focus:ring-2 focus:ring-[#0f4c3a]/15"
+            />
+          ) : (
+            <>
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Full name"
+                aria-label="Full name"
+                autoComplete="name"
+                className="w-full rounded-xl border border-[#cfe0d7] px-3.5 py-2.5 text-sm text-[#13261f] outline-none transition focus:border-[#0f4c3a]"
+              />
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="Phone number (e.g. +91 9876543210)"
+                aria-label="Phone number"
+                autoComplete="tel"
+                className="w-full rounded-xl border border-[#cfe0d7] px-3.5 py-2.5 text-sm text-[#13261f] outline-none transition focus:border-[#0f4c3a]"
+              />
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email address (optional if phone entered)"
+                aria-label="Email address"
+                autoComplete="email"
+                className="w-full rounded-xl border border-[#cfe0d7] px-3.5 py-2.5 text-sm text-[#13261f] outline-none transition focus:border-[#0f4c3a]"
+              />
+            </>
+          )}
 
           <input
             type="password"
@@ -246,7 +284,7 @@ export const WassakiLoginModal: React.FC = () => {
             placeholder="Password"
             aria-label="Password"
             autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-            className="w-full rounded-xl border border-[#d9dfed] px-3.5 py-3 text-sm text-[#18213c] outline-none transition focus:border-[#2454ce] focus:ring-2 focus:ring-[#2454ce]/15"
+            className="w-full rounded-xl border border-[#cfe0d7] px-3.5 py-2.5 text-sm text-[#13261f] outline-none transition focus:border-[#0f4c3a]"
           />
 
           {mode === 'register' && (
@@ -258,7 +296,7 @@ export const WassakiLoginModal: React.FC = () => {
               placeholder="Confirm password"
               aria-label="Confirm password"
               autoComplete="new-password"
-              className="w-full rounded-xl border border-[#d9dfed] px-3.5 py-3 text-sm text-[#18213c] outline-none transition focus:border-[#2454ce] focus:ring-2 focus:ring-[#2454ce]/15"
+              className="w-full rounded-xl border border-[#cfe0d7] px-3.5 py-2.5 text-sm text-[#13261f] outline-none transition focus:border-[#0f4c3a]"
             />
           )}
 
@@ -271,28 +309,28 @@ export const WassakiLoginModal: React.FC = () => {
           <button
             type="submit"
             disabled={submitting}
-            className="mt-2 w-full rounded-xl bg-[#07164f] py-3.5 text-xs font-bold tracking-wider text-white uppercase transition hover:bg-[#2454ce] disabled:opacity-60 cursor-pointer"
+            className="mt-2 w-full rounded-xl bg-[#0f4c3a] py-3.5 text-xs font-bold tracking-wider text-white uppercase transition hover:bg-[#ea580c] disabled:opacity-60 cursor-pointer"
           >
             {submitting
               ? 'Please wait...'
               : mode === 'login'
-                ? 'Continue'
+                ? 'Sign In'
                 : 'Create Account'}
           </button>
         </form>
 
-        <div className="mt-4 flex items-center justify-between text-[11px] text-[#737d97]">
+        <div className="mt-4 flex items-center justify-between text-[11px] text-[#5b7068]">
           <Link
             href="/forgot-password"
-            onClick={closeModal}
-            className="hover:text-[#2454ce] underline-offset-2 hover:underline"
+            onClick={handleClose}
+            className="hover:text-[#ea580c] underline-offset-2 hover:underline"
           >
             Forgot password?
           </Link>
           <Link
             href={mode === 'login' ? '/login' : '/create-account'}
-            onClick={closeModal}
-            className="hover:text-[#2454ce] underline-offset-2 hover:underline"
+            onClick={handleClose}
+            className="hover:text-[#ea580c] underline-offset-2 hover:underline"
           >
             Open full {mode === 'login' ? 'login' : 'sign up'} page →
           </Link>

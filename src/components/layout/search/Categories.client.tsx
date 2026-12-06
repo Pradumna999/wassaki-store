@@ -37,7 +37,7 @@ export const CategoryItem: React.FC<Props> = ({ category }) => {
       onClick={() => setQuery()}
       className={clsx(
         'hover:cursor-pointer text-sm transition py-1 text-left',
-        isActive ? 'font-bold text-[#2454ce] underline underline-offset-4' : 'text-[#18213c] hover:text-[#2454ce]',
+        isActive ? 'font-bold text-[#ea580c] underline underline-offset-4' : 'text-[#0f4c3a] hover:text-[#ea580c]',
       )}
     >
       {category.title}

@@ -20,7 +20,8 @@ import { useTheme } from '@/providers/Theme'
 import { useAddresses, useCart, usePayments } from '@payloadcms/plugin-ecommerce/client/react'
 import { Elements } from '@stripe/react-stripe-js'
 import { loadStripe } from '@stripe/stripe-js'
-import { ShieldCheck } from 'lucide-react'
+import { CheckCircle2, CreditCard, ShieldCheck, Truck } from 'lucide-react'
+import NextImage from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import React, { Suspense, useCallback, useEffect, useState } from 'react'
@@ -38,13 +39,16 @@ const stripe = isStripeConfigured ? loadStripe(rawPublishableKey) : null
 export const CheckoutPage: React.FC = () => {
   const { user } = useAuth()
   const router = useRouter()
-  const { cart } = useCart()
+  const { cart, clearCart } = useCart()
   const [error, setError] = useState<null | string>(null)
   const { theme } = useTheme()
 
   const [email, setEmail] = useState('')
   const [emailEditable, setEmailEditable] = useState(true)
   const [paymentData, setPaymentData] = useState<null | Record<string, unknown>>(null)
+  const [paymentMethod, setPaymentMethod] = useState<'cod' | 'stripe'>(
+    isStripeConfigured ? 'stripe' : 'cod',
+  )
   const { initiatePayment } = usePayments()
   const { addresses } = useAddresses()
   const [shippingAddress, setShippingAddress] = useState<Partial<Address>>()
@@ -71,7 +75,9 @@ export const CheckoutPage: React.FC = () => {
 
   const cartIsEmpty = !cart || !cart.items || !cart.items.length
 
-  const canGoToPayment = Boolean(
+  const effectiveAddress = billingAddressSameAsShipping ? billingAddress : shippingAddress || billingAddress
+  const canPlaceDirectOrder = Boolean((email || user) && effectiveAddress)
+  const canGoToStripe = Boolean(
     isStripeConfigured &&
       (email || user) &&
       billingAddress &&
@@ -121,11 +127,74 @@ export const CheckoutPage: React.FC = () => {
     [billingAddress, billingAddressSameAsShipping, email, initiatePayment, shippingAddress],
   )
 
+  const handlePlaceDirectOrder = async () => {
+    if (!cart?.items?.length) {
+      toast.error('Your cart is empty.')
+      return
+    }
+    if (!effectiveAddress) {
+      toast.error('Please add a delivery address first.')
+      return
+    }
+
+    setError(null)
+    setProcessingPayment(true)
+    try {
+      const orderItems = cart.items
+        .map((item) => {
+          const productId = typeof item.product === 'object' ? item.product?.id : item.product
+          const variantId = item.variant
+            ? typeof item.variant === 'object'
+              ? item.variant?.id
+              : item.variant
+            : undefined
+          return {
+            product: productId,
+            ...(variantId ? { variant: variantId } : {}),
+            quantity: item.quantity || 1,
+          }
+        })
+        .filter((x) => Boolean(x.product))
+
+      const res = await fetch('/api/orders/place', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          cartId: cart.id,
+          customerEmail: user?.email || email,
+          shippingAddress: effectiveAddress,
+          items: orderItems,
+        }),
+      })
+
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data?.orderID) {
+        const msg = data?.error || 'Unable to place your order. Please try again.'
+        setError(msg)
+        toast.error(msg)
+        setProcessingPayment(false)
+        return
+      }
+
+      clearCart()
+      toast.success('Order placed successfully!')
+      const params = new URLSearchParams()
+      if (!user && data.customerEmail) params.set('email', data.customerEmail)
+      if (!user && data.accessToken) params.set('accessToken', data.accessToken)
+      const qs = params.toString()
+      router.push(`/orders/${data.orderID}${qs ? `?${qs}` : ''}`)
+    } catch {
+      setError('Network error while placing order. Please try again.')
+      setProcessingPayment(false)
+    }
+  }
+
   if (cartIsEmpty && isProcessingPayment) {
     return (
       <div className="w-full items-center justify-center py-12">
         <div className="prose mb-8 max-w-none self-center text-center">
-          <p className="text-[#07164f]">Processing your payment...</p>
+          <p className="text-[#0f4c3a] font-semibold">Confirming your order...</p>
         </div>
         <LoadingSpinner />
       </div>
@@ -134,18 +203,19 @@ export const CheckoutPage: React.FC = () => {
 
   if (cartIsEmpty) {
     return (
-      <div className="my-6 rounded-2xl border border-dashed border-[#cbd4e8] bg-[#eef3ff]/40 px-6 py-14 text-center">
+      <div className="my-6 rounded-2xl border border-dashed border-[#cfe0d7] bg-[#f2f8f5]/60 px-6 py-14 text-center">
         <p
-          className="text-xl font-bold text-[#07164f]"
+          className="text-xl font-bold text-[#0f4c3a]"
           style={{ fontFamily: 'Georgia, serif' }}
         >
-          Your cart is empty
+          Your bag is empty
         </p>
-        <p className="mt-1.5 text-xs text-[#737d97]">
-          Explore the Wassaki Collection and add your favourite styles before checking out.
+        <p className="mt-1.5 text-xs text-[#5b7068]">
+          Explore Women, Men &amp; Children&apos;s clothing and add your favourite styles before
+          checking out.
         </p>
-        <Button asChild className="mt-5 rounded-full bg-[#07164f] text-white hover:bg-[#2454ce]">
-          <Link href="/shop">Continue shopping</Link>
+        <Button asChild className="mt-5 rounded-full bg-[#0f4c3a] text-white hover:bg-[#ea580c]">
+          <Link href="/shop">Explore Apparel</Link>
         </Button>
       </div>
     )
@@ -154,27 +224,27 @@ export const CheckoutPage: React.FC = () => {
   return (
     <div className="my-4 flex grow flex-col items-stretch justify-stretch gap-8 md:flex-row">
       <div className="flex basis-full flex-col justify-stretch gap-6 lg:basis-2/3">
-        <div className="rounded-2xl border border-[#e7eaf2] bg-white p-6">
+        <div className="rounded-2xl border border-[#dce6e1] bg-white p-6">
           <h2
-            className="mb-4 text-xl font-bold text-[#07164f]"
+            className="mb-4 text-xl font-bold text-[#0f4c3a]"
             style={{ fontFamily: 'Georgia, serif' }}
           >
             1. Contact Details
           </h2>
 
           {!user && (
-            <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#eef3ff] p-4">
+            <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl bg-[#f2f8f5] p-4">
               <Button
                 asChild
-                className="border-[#07164f] text-[#07164f] hover:bg-white"
+                className="border-[#0f4c3a] text-[#0f4c3a] hover:bg-white"
                 variant="outline"
               >
                 <Link href="/login">Log in</Link>
               </Button>
-              <span className="text-xs text-[#737d97]">or</span>
+              <span className="text-xs text-[#5b7068]">or</span>
               <Link
                 href="/create-account"
-                className="text-xs font-bold text-[#2454ce] underline-offset-2 hover:underline"
+                className="text-xs font-bold text-[#ea580c] underline-offset-2 hover:underline"
               >
                 Create an account
               </Link>
@@ -182,23 +252,26 @@ export const CheckoutPage: React.FC = () => {
           )}
 
           {user ? (
-            <div className="rounded-xl bg-[#eef3ff] p-4 text-sm text-[#07164f]">
-              <p className="font-semibold">{user.email}</p>
-              <p className="mt-1 text-xs text-[#5369a8]">
+            <div className="rounded-xl bg-[#f2f8f5] p-4 text-sm text-[#0f4c3a]">
+              <p className="font-semibold">
+                {user.name ? `${user.name} · ` : ''}
+                {user.phone || user.email}
+              </p>
+              <p className="mt-1 text-xs text-[#5b7068]">
                 Not you?{' '}
-                <Link className="font-semibold text-[#2454ce] underline" href="/logout">
+                <Link className="font-semibold text-[#ea580c] underline" href="/logout">
                   Log out
                 </Link>
               </p>
             </div>
           ) : (
-            <div className="rounded-xl border border-[#e7eaf2] bg-[#eef3ff]/40 p-4">
-              <p className="mb-3 text-xs text-[#59637b]">
-                Enter your email to checkout as a guest.
+            <div className="rounded-xl border border-[#dce6e1] bg-[#f2f8f5]/50 p-4">
+              <p className="mb-3 text-xs text-[#5b7068]">
+                Enter your email to checkout as a guest and receive order tracking.
               </p>
 
               <FormItem className="mb-4">
-                <Label htmlFor="email" className="text-xs font-semibold text-[#07164f]">
+                <Label htmlFor="email" className="text-xs font-semibold text-[#0f4c3a]">
                   Email Address
                 </Label>
                 <Input
@@ -208,7 +281,7 @@ export const CheckoutPage: React.FC = () => {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   type="email"
-                  className="border-[#d9dfed] bg-white"
+                  className="border-[#cfe0d7] bg-white"
                 />
               </FormItem>
 
@@ -218,7 +291,7 @@ export const CheckoutPage: React.FC = () => {
                   e.preventDefault()
                   setEmailEditable(false)
                 }}
-                className="rounded-xl bg-[#07164f] text-white hover:bg-[#2454ce]"
+                className="rounded-xl bg-[#0f4c3a] text-white hover:bg-[#ea580c] cursor-pointer"
               >
                 Continue as guest
               </Button>
@@ -226,9 +299,9 @@ export const CheckoutPage: React.FC = () => {
           )}
         </div>
 
-        <div className="rounded-2xl border border-[#e7eaf2] bg-white p-6">
+        <div className="rounded-2xl border border-[#dce6e1] bg-white p-6">
           <h2
-            className="mb-4 text-xl font-bold text-[#07164f]"
+            className="mb-4 text-xl font-bold text-[#0f4c3a]"
             style={{ fontFamily: 'Georgia, serif' }}
           >
             2. Delivery &amp; Billing Address
@@ -253,7 +326,7 @@ export const CheckoutPage: React.FC = () => {
               />
             </div>
           ) : user ? (
-            <CheckoutAddresses heading="Billing address" setAddress={setBillingAddress} />
+            <CheckoutAddresses heading="Delivery address" setAddress={setBillingAddress} />
           ) : (
             <CreateAddressModal
               disabled={!email || Boolean(emailEditable)}
@@ -273,7 +346,7 @@ export const CheckoutPage: React.FC = () => {
                 setBillingAddressSameAsShipping(state as boolean)
               }}
             />
-            <Label htmlFor="shippingTheSameAsBilling" className="text-xs text-[#18213c]">
+            <Label htmlFor="shippingTheSameAsBilling" className="text-xs text-[#13261f]">
               Shipping is the same as billing
             </Label>
           </div>
@@ -315,34 +388,100 @@ export const CheckoutPage: React.FC = () => {
           )}
         </div>
 
-        <div className="rounded-2xl border border-[#e7eaf2] bg-white p-6">
+        <div className="rounded-2xl border border-[#dce6e1] bg-white p-6">
           <h2
-            className="mb-4 text-xl font-bold text-[#07164f]"
+            className="mb-4 text-xl font-bold text-[#0f4c3a]"
             style={{ fontFamily: 'Georgia, serif' }}
           >
-            3. Payment
+            3. Payment &amp; Order Confirmation
           </h2>
 
-          {!isStripeConfigured || !stripe ? (
-            <div className="rounded-xl border border-[#dce5ff] bg-[#eef3ff] p-5 text-[#07164f]">
+          <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => setPaymentMethod('cod')}
+              className={`flex items-start gap-3 rounded-xl border p-4 text-left transition cursor-pointer ${
+                paymentMethod === 'cod'
+                  ? 'border-[#0f4c3a] bg-[#f2f8f5] ring-2 ring-[#0f4c3a]/15'
+                  : 'border-[#dce6e1] bg-white hover:border-[#ea580c]'
+              }`}
+            >
+              <Truck className="mt-0.5 h-5 w-5 shrink-0 text-[#0f4c3a]" />
+              <div>
+                <div className="text-sm font-bold text-[#0f4c3a]">
+                  Pay on Delivery / Dispatch
+                </div>
+                <div className="mt-0.5 text-xs text-[#5b7068]">
+                  Place your order now and pay via Cash or UPI on delivery.
+                </div>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPaymentMethod('stripe')}
+              className={`flex items-start gap-3 rounded-xl border p-4 text-left transition cursor-pointer ${
+                paymentMethod === 'stripe'
+                  ? 'border-[#ea580c] bg-[#fff4ed] ring-2 ring-[#ea580c]/15'
+                  : 'border-[#dce6e1] bg-white hover:border-[#ea580c]'
+              }`}
+            >
+              <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-[#ea580c]" />
+              <div>
+                <div className="text-sm font-bold text-[#0f4c3a]">Online Card Payment</div>
+                <div className="mt-0.5 text-xs text-[#5b7068]">
+                  {isStripeConfigured
+                    ? 'Pay securely with Stripe.'
+                    : 'Card gateway setup in progress.'}
+                </div>
+              </div>
+            </button>
+          </div>
+
+          {error && <Message className="mb-4" error={error} />}
+
+          {paymentMethod === 'cod' ? (
+            <div className="space-y-4">
+              <div className="flex items-start gap-2.5 rounded-xl bg-[#f2f8f5] p-4 text-xs text-[#0f4c3a] border border-[#dce6e1]">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#15614a]" />
+                <span>
+                  Your clothing order will be confirmed immediately and sent to our Wassaki
+                  fulfillment team.
+                </span>
+              </div>
+              <Button
+                type="button"
+                disabled={!canPlaceDirectOrder || isProcessingPayment}
+                onClick={handlePlaceDirectOrder}
+                className="w-full rounded-xl bg-[#ea580c] py-6 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#0f4c3a] cursor-pointer"
+              >
+                {isProcessingPayment
+                  ? 'Placing Order...'
+                  : !canPlaceDirectOrder
+                    ? 'Complete Contact & Address Above to Buy'
+                    : 'Place Order Now'}
+              </Button>
+            </div>
+          ) : !isStripeConfigured || !stripe ? (
+            <div className="rounded-xl border border-[#fed7aa] bg-[#fff4ed] p-5 text-[#13261f]">
               <div className="flex items-start gap-3">
-                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#2454ce]" />
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#ea580c]" />
                 <div>
                   <p
-                    className="text-base font-bold text-[#07164f]"
+                    className="text-base font-bold text-[#0f4c3a]"
                     style={{ fontFamily: 'Georgia, serif' }}
                   >
                     Online card payments are being finalized—please check back soon to complete
                     payment
                   </p>
-                  <p className="mt-1.5 text-xs text-[#5369a8]">
-                    Your cart items remain safely saved. For immediate order assistance, message
-                    Wassaki Collection on WhatsApp at{' '}
+                  <p className="mt-1.5 text-xs text-[#5b7068]">
+                    Select <strong>Pay on Delivery / Dispatch</strong> above to place your order
+                    right away, or contact us on WhatsApp at{' '}
                     <a
                       href="https://wa.me/917008106496"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-semibold text-[#2454ce] underline"
+                      className="font-semibold text-[#ea580c] underline"
                     >
                       +91 7008106496
                     </a>
@@ -355,53 +494,36 @@ export const CheckoutPage: React.FC = () => {
             <>
               {!paymentData && (
                 <Button
-                  className="rounded-xl bg-[#07164f] px-6 py-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#2454ce]"
-                  disabled={!canGoToPayment}
+                  className="rounded-xl bg-[#0f4c3a] px-6 py-5 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#ea580c]"
+                  disabled={!canGoToStripe}
                   onClick={(e) => {
                     e.preventDefault()
                     void initiatePaymentIntent('stripe')
                   }}
                 >
-                  Go to payment
+                  Go to card payment
                 </Button>
-              )}
-
-              {!paymentData?.['clientSecret'] && error && (
-                <div className="my-4">
-                  <Message error={error} />
-
-                  <Button
-                    onClick={(e) => {
-                      e.preventDefault()
-                      router.refresh()
-                    }}
-                    variant="default"
-                  >
-                    Try again
-                  </Button>
-                </div>
               )}
 
               <Suspense fallback={<React.Fragment />}>
                 {paymentData && typeof paymentData['clientSecret'] === 'string' && (
                   <div className="pt-2">
-                    {error && <p className="mb-3 text-sm text-[#c43c58]">{`Error: ${error}`}</p>}
                     <Elements
                       options={{
                         appearance: {
                           theme: 'stripe',
                           variables: {
                             borderRadius: '8px',
-                            colorPrimary: '#07164f',
+                            colorPrimary: '#0f4c3a',
                             gridColumnSpacing: '20px',
                             gridRowSpacing: '20px',
                             colorBackground:
-                              theme === 'dark' ? '#0c1742' : cssVariables.colors.base0,
+                              theme === 'dark' ? '#0c2c22' : cssVariables.colors.base0,
                             colorDanger: cssVariables.colors.error500,
                             colorDangerText: cssVariables.colors.error500,
-                            colorIcon: theme === 'dark' ? cssVariables.colors.base0 : '#07164f',
-                            colorText: theme === 'dark' ? '#eef3ff' : '#18213c',
-                            colorTextPlaceholder: '#737d97',
+                            colorIcon: theme === 'dark' ? cssVariables.colors.base0 : '#0f4c3a',
+                            colorText: theme === 'dark' ? '#f2f8f5' : '#13261f',
+                            colorTextPlaceholder: '#5b7068',
                             fontFamily: 'Geist, sans-serif',
                             fontSizeBase: '16px',
                             fontWeightBold: '600',
@@ -421,7 +543,7 @@ export const CheckoutPage: React.FC = () => {
                         />
                         <Button
                           variant="ghost"
-                          className="self-start text-[#07164f]"
+                          className="self-start text-[#0f4c3a]"
                           onClick={() => setPaymentData(null)}
                         >
                           Cancel payment
@@ -437,9 +559,9 @@ export const CheckoutPage: React.FC = () => {
       </div>
 
       {!cartIsEmpty && (
-        <div className="flex basis-full flex-col gap-6 rounded-2xl border border-[#dce5ff] bg-[#eef3ff]/60 p-6 lg:basis-1/3 lg:self-start">
+        <div className="flex basis-full flex-col gap-6 rounded-2xl border border-[#dce6e1] bg-[#f2f8f5]/80 p-6 lg:basis-1/3 lg:self-start">
           <h2
-            className="text-2xl font-bold text-[#07164f]"
+            className="text-2xl font-bold text-[#0f4c3a]"
             style={{ fontFamily: 'Georgia, serif' }}
           >
             Order Summary
@@ -482,20 +604,30 @@ export const CheckoutPage: React.FC = () => {
                   }
                 }
 
+                const fallbackImg = product.externalImageUrl
+
                 return (
                   <div className="flex items-start gap-3.5" key={item.id || index}>
-                    <div className="flex h-20 w-16 shrink-0 items-stretch justify-stretch overflow-hidden rounded-lg border border-[#dce5ff] bg-white">
+                    <div className="flex h-20 w-16 shrink-0 items-stretch justify-stretch overflow-hidden rounded-lg border border-[#dce6e1] bg-white">
                       <div className="relative h-full w-full">
-                        {image && typeof image !== 'string' && (
+                        {image && typeof image !== 'string' ? (
                           <Media className="" fill imgClassName="object-cover" resource={image} />
-                        )}
+                        ) : fallbackImg ? (
+                          <NextImage
+                            src={fallbackImg}
+                            alt={title}
+                            fill
+                            sizes="64px"
+                            className="object-cover"
+                          />
+                        ) : null}
                       </div>
                     </div>
                     <div className="flex grow items-center justify-between gap-2">
                       <div className="flex flex-col gap-0.5">
-                        <p className="text-sm font-bold text-[#07164f]">{title}</p>
+                        <p className="text-sm font-bold text-[#0f4c3a]">{title}</p>
                         {isVariant && variant && (
-                          <p className="text-xs text-[#5369a8] capitalize">
+                          <p className="text-xs text-[#5b7068] capitalize">
                             {variant.options
                               ?.map((option: number | VariantOption) => {
                                 if (typeof option === 'object') return option.label
@@ -505,11 +637,11 @@ export const CheckoutPage: React.FC = () => {
                               .join(', ')}
                           </p>
                         )}
-                        <div className="text-xs text-[#737d97]">Qty: {quantity}</div>
+                        <div className="text-xs text-[#5b7068]">Qty: {quantity}</div>
                       </div>
 
                       {typeof price === 'number' && (
-                        <Price amount={price} className="text-sm font-bold text-[#07164f]" />
+                        <Price amount={price} className="text-sm font-bold text-[#0f4c3a]" />
                       )}
                     </div>
                   </div>
@@ -518,13 +650,13 @@ export const CheckoutPage: React.FC = () => {
               return null
             })}
           </div>
-          <hr className="border-[#dce5ff]" />
+          <hr className="border-[#cfe0d7]" />
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#5369a8]">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#5b7068]">
               Total
             </span>
             <Price
-              className="text-2xl font-bold text-[#07164f]"
+              className="text-2xl font-bold text-[#0f4c3a]"
               amount={cart.subtotal || 0}
             />
           </div>

@@ -46,7 +46,7 @@ export function AddToCart({ product }: Props) {
         product: product.id,
         variant: selectedVariant?.id ?? undefined,
       }).then(() => {
-        toast.success('Item added to cart.')
+        toast.success('Item added to bag.')
       })
     },
     [addItem, product, selectedVariant],
@@ -97,15 +97,15 @@ export function AddToCart({ product }: Props) {
 
   return (
     <Button
-      aria-label="Add to cart"
+      aria-label="Add to bag"
       className={clsx(
-        'w-full rounded-xl bg-[#07164f] py-6 text-sm font-bold tracking-wider text-white uppercase transition hover:bg-[#2454ce] cursor-pointer',
+        'w-full rounded-xl bg-[#0f4c3a] py-6 text-sm font-bold tracking-wider text-white uppercase transition hover:bg-[#ea580c] cursor-pointer',
       )}
       disabled={disabled || isLoading}
       onClick={addToCart}
       type="submit"
     >
-      {product.enableVariants && !selectedVariant ? 'Select a Variant' : '+ Add To Cart'}
+      {product.enableVariants && !selectedVariant ? 'Select a Size / Option' : '+ Add To Bag'}
     </Button>
   )
 }

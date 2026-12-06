@@ -48,9 +48,9 @@ export default async function AccountPage() {
 
   return (
     <>
-      <div className="rounded-2xl border border-[#e7eaf2] bg-white p-8 shadow-[0_4px_20px_rgba(7,22,79,0.04)]">
+      <div className="rounded-2xl border border-[#dce6e1] bg-white p-8 shadow-[0_4px_20px_rgba(15,76,58,0.04)]">
         <h1
-          className="mb-6 text-2xl sm:text-3xl font-bold text-[#07164f]"
+          className="mb-6 text-2xl sm:text-3xl font-bold text-[#0f4c3a]"
           style={{ fontFamily: 'Georgia, serif' }}
         >
           Account Settings
@@ -58,22 +58,22 @@ export default async function AccountPage() {
         <AccountForm />
       </div>
 
-      <div className="rounded-2xl border border-[#e7eaf2] bg-white p-8 shadow-[0_4px_20px_rgba(7,22,79,0.04)]">
+      <div className="rounded-2xl border border-[#dce6e1] bg-white p-8 shadow-[0_4px_20px_rgba(15,76,58,0.04)]">
         <h2
-          className="mb-4 text-2xl sm:text-3xl font-bold text-[#07164f]"
+          className="mb-4 text-2xl sm:text-3xl font-bold text-[#0f4c3a]"
           style={{ fontFamily: 'Georgia, serif' }}
         >
           Recent Orders
         </h2>
 
-        <div className="mb-6 text-xs text-[#737d97]">
+        <div className="mb-6 text-xs text-[#5b7068]">
           <p>
             These are the most recent orders you have placed with Wassaki Collection.
           </p>
         </div>
 
         {(!orders || !Array.isArray(orders) || orders?.length === 0) && (
-          <p className="mb-6 text-sm text-[#737d97]">You have no orders yet.</p>
+          <p className="mb-6 text-sm text-[#5b7068]">You have no orders yet.</p>
         )}
 
         {orders && orders.length > 0 && (
@@ -86,7 +86,7 @@ export default async function AccountPage() {
           </ul>
         )}
 
-        <Button asChild className="rounded-xl bg-[#07164f] text-white hover:bg-[#2454ce]">
+        <Button asChild className="rounded-xl bg-[#0f4c3a] text-white hover:bg-[#ea580c]">
           <Link href="/orders">View all orders</Link>
         </Button>
       </div>

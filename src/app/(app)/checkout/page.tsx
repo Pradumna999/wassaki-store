@@ -8,12 +8,12 @@ export default function Checkout() {
   return (
     <div className="container min-h-[80vh] py-6">
       <h1
-        className="mb-2 text-2xl font-bold text-[#07164f] sm:text-3xl"
+        className="mb-2 text-2xl font-bold text-[#0f4c3a] sm:text-3xl"
         style={{ fontFamily: 'Georgia, serif' }}
       >
         Secure Checkout
       </h1>
-      <p className="mb-6 text-xs text-[#737d97]">
+      <p className="mb-6 text-xs text-[#5b7068]">
         Review your delivery details and order summary below.
       </p>
 

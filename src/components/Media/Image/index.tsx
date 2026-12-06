@@ -45,11 +45,10 @@ export const Image: React.FC<MediaProps> = (props) => {
     height = heightFromProps ?? fullHeight
     alt = altFromProps || altFromResource
 
-    const baseUrl = process.env.NEXT_PUBLIC_SERVER_URL || ''
-    src = url?.startsWith('http') ? url : `${baseUrl}${url || ''}`
+    // Keep relative /api/media/file/... paths relative so Vercel and custom domains resolve cleanly
+    src = url || ''
   }
 
-  // NOTE: this is used by the browser to determine which image to download at different screen sizes
   const sizes = sizeFromProps
     ? sizeFromProps
     : Object.entries(breakpoints)

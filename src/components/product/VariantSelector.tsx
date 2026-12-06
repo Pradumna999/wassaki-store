@@ -33,7 +33,7 @@ export function VariantSelector({ product }: { product: Product }) {
 
     return (
       <dl className="mb-4 last:mb-0" key={type.id}>
-        <dt className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[#07164f]">
+        <dt className="mb-2.5 text-xs font-bold uppercase tracking-wider text-[#0f4c3a]">
           {type.label}
         </dt>
         <dd className="flex flex-wrap gap-2">
@@ -92,8 +92,8 @@ export function VariantSelector({ product }: { product: Product }) {
                 className={clsx(
                   'rounded-lg border px-3.5 py-2 text-xs font-semibold transition cursor-pointer',
                   isActive
-                    ? 'border-[#07164f] bg-[#07164f] text-white hover:bg-[#2454ce] hover:text-white'
-                    : 'border-[#d9dfed] bg-white text-[#07164f] hover:border-[#2454ce] hover:bg-[#eef3ff]',
+                    ? 'border-[#0f4c3a] bg-[#0f4c3a] text-white hover:bg-[#ea580c] hover:text-white'
+                    : 'border-[#cfe0d7] bg-white text-[#0f4c3a] hover:border-[#ea580c] hover:bg-[#fff4ed]',
                   !isAvailableForSale && 'opacity-45 line-through',
                 )}
                 disabled={!isAvailableForSale}

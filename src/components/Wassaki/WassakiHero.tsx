@@ -8,60 +8,78 @@ type Props = {
 }
 
 export const WassakiHero: React.FC<Props> = ({
-  title = 'Fashionably affordable',
-  subtitle = 'Discover elegant looks for every moment.',
+  title = 'Elevated Clothing for Every Moment',
+  subtitle = 'Curated ethnic, festive, and everyday apparel crafted for Women, Men & Children.',
 }) => {
   return (
     <section
-      aria-label="Wassaki Collection featured banner"
-      className="relative my-5 flex min-h-[210px] items-center justify-between overflow-hidden rounded-[18px] bg-[linear-gradient(115deg,#081750,#2454ce_60%,#9aaef3)] px-6 py-8 text-white shadow-[0_12px_32px_rgba(7,22,79,0.16)] sm:px-12"
+      aria-label="Wassaki Collection featured clothing banner"
+      className="relative my-5 flex min-h-[250px] items-center justify-between overflow-hidden rounded-[22px] bg-[linear-gradient(122deg,#0a3629_0%,#145c46_54%,#e8631a_100%)] px-6 py-9 text-white shadow-[0_14px_36px_rgba(15,76,58,0.22)] sm:px-12"
     >
-      {/* Decorative rings matching Wassaki template */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-10 right-[8%] h-64 w-64 rounded-full border border-white/35 shadow-[0_0_0_15px_rgba(255,255,255,0.05),0_0_0_30px_rgba(255,255,255,0.04)]"
+        className="pointer-events-none absolute -top-12 right-[7%] h-72 w-72 rounded-full border border-white/30 shadow-[0_0_0_18px_rgba(255,255,255,0.05),0_0_0_36px_rgba(255,255,255,0.03)]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-16 left-[38%] h-52 w-52 rounded-full bg-[#fb923c]/20 blur-2xl"
       />
 
-      <div className="relative z-10 max-w-lg">
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#dce5ff]">
-          Wear Wassaki · Wear Elegance
-        </p>
+      <div className="relative z-10 max-w-xl">
+        <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#ffedd5]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#fb923c]" />
+          Wassaki Clothing House · Women · Men · Children
+        </div>
         <h1
-          className="mb-2.5 text-2xl font-bold leading-tight text-white sm:text-4xl"
+          className="mb-3 text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-[42px]"
           style={{ fontFamily: 'Georgia, serif' }}
         >
           {title}
         </h1>
-        <p className="mb-5 text-xs text-[#e5eaff] sm:text-sm">{subtitle}</p>
-        <div className="flex flex-wrap items-center gap-3">
+        <p className="mb-6 max-w-md text-xs leading-relaxed text-[#e6f4ee] sm:text-sm">
+          {subtitle}
+        </p>
+        <div className="flex flex-wrap items-center gap-2.5">
           <Link
             href="/shop"
-            className="inline-flex items-center rounded-full bg-white px-5 py-2.5 text-xs font-bold tracking-wider text-[#07164f] uppercase shadow-sm transition hover:bg-[#eef3ff]"
+            className="inline-flex items-center rounded-full bg-[#ea580c] px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase shadow-md transition hover:bg-[#f97316]"
           >
-            Explore Collection
+            Shop All Clothing
           </Link>
           <Link
-            href="/shop?sort=-createdAt"
+            href="/shop?category=women"
+            className="inline-flex items-center rounded-full bg-white px-4 py-2.5 text-xs font-bold text-[#0f4c3a] transition hover:bg-[#f2f8f5]"
+          >
+            Women
+          </Link>
+          <Link
+            href="/shop?category=men"
             className="inline-flex items-center rounded-full border border-white/40 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20"
           >
-            New Arrivals
+            Men
+          </Link>
+          <Link
+            href="/shop?category=children"
+            className="inline-flex items-center rounded-full border border-white/40 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20"
+          >
+            Children
           </Link>
         </div>
       </div>
 
-      <div className="relative z-10 hidden items-center gap-4 sm:flex mr-[4%]">
+      <div className="relative z-10 hidden items-center gap-5 lg:flex mr-[3%]">
         <div
-          className="select-none text-6xl italic text-white/85 md:text-7xl"
+          className="select-none text-7xl italic text-white/85 drop-shadow"
           style={{ fontFamily: 'Georgia, serif' }}
         >
           WC
         </div>
-        <div className="relative hidden h-24 w-24 overflow-hidden rounded-full border-2 border-white/60 shadow-lg md:block">
+        <div className="relative h-28 w-28 overflow-hidden rounded-full border-2 border-[#fed7aa] shadow-xl">
           <Image
             src="/wassaki-logo.webp"
             alt="Wassaki Collection emblem"
             fill
-            sizes="96px"
+            sizes="112px"
             priority
             className="object-cover"
           />

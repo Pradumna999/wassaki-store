@@ -53,24 +53,24 @@ export function MobileMenu({ menu, categories = [] }: Props) {
     <Sheet onOpenChange={setIsOpen} open={isOpen}>
       <SheetTrigger
         aria-label="Open menu"
-        className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#dce5ff] bg-[#eef3ff] text-[#07164f] transition-colors hover:border-[#2454ce] cursor-pointer"
+        className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#cfe0d7] bg-[#f2f8f5] text-[#0f4c3a] transition-colors hover:border-[#ea580c] cursor-pointer"
       >
         <MenuIcon className="h-4 w-4" />
       </SheetTrigger>
 
-      <SheetContent side="left" className="bg-white px-5 text-[#18213c]">
-        <SheetHeader className="border-b border-[#e7eaf2] px-0 pb-4 pt-2 text-left">
+      <SheetContent side="left" className="bg-white px-5 text-[#13261f]">
+        <SheetHeader className="border-b border-[#dce6e1] px-0 pb-4 pt-2 text-left">
           <SheetTitle
-            className="text-xl font-bold text-[#07164f]"
+            className="text-xl font-bold text-[#0f4c3a]"
             style={{ fontFamily: 'Georgia, serif' }}
           >
             Wassaki Collection
           </SheetTitle>
           <SheetDescription
-            className="text-xs italic text-[#5369a8]"
+            className="text-xs italic text-[#ea580c]"
             style={{ fontFamily: 'Georgia, serif' }}
           >
-            Wear Wassaki Wear Elegance
+            Clothing for Women, Men &amp; Children
           </SheetDescription>
         </SheetHeader>
 
@@ -78,7 +78,7 @@ export function MobileMenu({ menu, categories = [] }: Props) {
           {menu?.length ? (
             <ul className="flex w-full flex-col gap-1">
               {menu.map((item) => (
-                <li className="py-1.5 text-sm font-semibold text-[#07164f]" key={item.id}>
+                <li className="py-1.5 text-sm font-semibold text-[#0f4c3a]" key={item.id}>
                   <CMSLink {...item.link} appearance="link" />
                 </li>
               ))}
@@ -86,9 +86,9 @@ export function MobileMenu({ menu, categories = [] }: Props) {
           ) : null}
 
           {categories.length > 0 && (
-            <div className="mt-4 border-t border-[#e7eaf2] pt-4">
-              <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#737d97]">
-                Categories
+            <div className="mt-4 border-t border-[#dce6e1] pt-4">
+              <h3 className="mb-2 text-xs font-bold uppercase tracking-wider text-[#5b7068]">
+                Clothing Departments
               </h3>
               <ul className="flex flex-col gap-2">
                 {categories.map((cat) => (
@@ -96,7 +96,7 @@ export function MobileMenu({ menu, categories = [] }: Props) {
                     <Link
                       href={`/shop?category=${cat.id}`}
                       onClick={() => setIsOpen(false)}
-                      className="text-sm font-medium text-[#07164f] hover:text-[#2454ce]"
+                      className="text-sm font-semibold text-[#0f4c3a] hover:text-[#ea580c]"
                     >
                       {cat.title}
                     </Link>
@@ -107,28 +107,28 @@ export function MobileMenu({ menu, categories = [] }: Props) {
           )}
         </div>
 
-        <div className="mt-2 border-t border-[#e7eaf2] pt-4">
+        <div className="mt-2 border-t border-[#dce6e1] pt-4">
           {user ? (
             <div>
               <h2
-                className="mb-3 text-lg font-bold text-[#07164f]"
+                className="mb-3 text-lg font-bold text-[#0f4c3a]"
                 style={{ fontFamily: 'Georgia, serif' }}
               >
                 My Account
               </h2>
               <ul className="flex flex-col gap-2 text-sm">
                 <li>
-                  <Link href="/orders" className="text-[#18213c] hover:text-[#2454ce]">
+                  <Link href="/orders" className="text-[#13261f] hover:text-[#ea580c]">
                     Orders
                   </Link>
                 </li>
                 <li>
-                  <Link href="/account/addresses" className="text-[#18213c] hover:text-[#2454ce]">
+                  <Link href="/account/addresses" className="text-[#13261f] hover:text-[#ea580c]">
                     Addresses
                   </Link>
                 </li>
                 <li>
-                  <Link href="/account" className="text-[#18213c] hover:text-[#2454ce]">
+                  <Link href="/account" className="text-[#13261f] hover:text-[#ea580c]">
                     Manage account
                   </Link>
                 </li>
@@ -136,7 +136,7 @@ export function MobileMenu({ menu, categories = [] }: Props) {
                   <Button
                     asChild
                     variant="outline"
-                    className="w-full border-[#07164f] text-[#07164f]"
+                    className="w-full border-[#0f4c3a] text-[#0f4c3a]"
                   >
                     <Link href="/logout">Log out</Link>
                   </Button>
@@ -146,7 +146,7 @@ export function MobileMenu({ menu, categories = [] }: Props) {
           ) : (
             <div>
               <h2
-                className="mb-3 text-lg font-bold text-[#07164f]"
+                className="mb-3 text-lg font-bold text-[#0f4c3a]"
                 style={{ fontFamily: 'Georgia, serif' }}
               >
                 My Account
@@ -158,15 +158,15 @@ export function MobileMenu({ menu, categories = [] }: Props) {
                     setIsOpen(false)
                     openModal('login')
                   }}
-                  className="w-full rounded-xl bg-[#07164f] text-white hover:bg-[#2454ce]"
+                  className="w-full rounded-xl bg-[#ea580c] text-white hover:bg-[#0f4c3a]"
                 >
-                  Quick Sign In
+                  Sign In (Phone / Email)
                 </Button>
                 <div className="flex gap-2">
-                  <Button asChild className="flex-1 border-[#07164f] text-[#07164f]" variant="outline">
+                  <Button asChild className="flex-1 border-[#0f4c3a] text-[#0f4c3a]" variant="outline">
                     <Link href="/login">Log in</Link>
                   </Button>
-                  <Button asChild className="flex-1 bg-[#eef3ff] text-[#07164f] hover:bg-[#dce5ff]" variant="secondary">
+                  <Button asChild className="flex-1 bg-[#f2f8f5] text-[#0f4c3a] hover:bg-[#dce6e1]" variant="secondary">
                     <Link href="/create-account">Sign up</Link>
                   </Button>
                 </div>

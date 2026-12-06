@@ -1,9 +1,10 @@
-import type { Media, Product } from '@/payload-types'
+import type { Media, Product, Review } from '@/payload-types'
 
 import { RenderBlocks } from '@/blocks/RenderBlocks'
 import { GridTileImage } from '@/components/Grid/tile'
 import { Gallery } from '@/components/product/Gallery'
 import { ProductDescription } from '@/components/product/ProductDescription'
+import { ProductReviews } from '@/components/product/ProductReviews'
 import { Button } from '@/components/ui/button'
 import configPromise from '@payload-config'
 import { ChevronLeftIcon } from 'lucide-react'
@@ -65,6 +66,27 @@ export default async function ProductPage({ params }: Args) {
 
   if (!product) return notFound()
 
+  const payload = await getPayload({ config: configPromise })
+  const reviewsRes = await payload.find({
+    collection: 'reviews',
+    limit: 50,
+    sort: '-createdAt',
+    where: {
+      product: {
+        equals: product.id,
+      },
+    },
+  })
+
+  const reviews = reviewsRes.docs as Review[]
+  const ratingCount = reviews.length
+  const ratingAverage =
+    ratingCount > 0
+      ? Number(
+          (reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / ratingCount).toFixed(1),
+        )
+      : 0
+
   const gallery =
     product.gallery
       ?.filter((item) => typeof item.image === 'object')
@@ -97,7 +119,7 @@ export default async function ProductPage({ params }: Args) {
     '@context': 'https://schema.org',
     '@type': 'Product',
     description: product.description,
-    image: metaImage?.url,
+    image: metaImage?.url || product.externalImageUrl,
     offers: {
       '@type': 'AggregateOffer',
       availability: hasStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
@@ -117,11 +139,11 @@ export default async function ProductPage({ params }: Args) {
         }}
         type="application/ld+json"
       />
-      <div className="container pt-8 pb-12">
+      <div className="container pt-8 pb-6">
         <Button
           asChild
           variant="outline"
-          className="mb-5 rounded-full border-[#07164f] text-xs font-semibold text-[#07164f] hover:bg-[#eef3ff]"
+          className="mb-5 rounded-full border-[#0f4c3a] text-xs font-semibold text-[#0f4c3a] hover:bg-[#f2f8f5]"
         >
           <Link href="/shop">
             <ChevronLeftIcon className="h-4 w-4" />
@@ -129,22 +151,38 @@ export default async function ProductPage({ params }: Args) {
           </Link>
         </Button>
 
-        <div className="grid grid-cols-1 gap-8 rounded-2xl border border-[#e7eaf2] bg-white p-5 sm:p-8 lg:grid-cols-2 lg:gap-10 shadow-[0_4px_24px_rgba(7,22,79,0.05)]">
+        <div className="grid grid-cols-1 gap-8 rounded-2xl border border-[#dce6e1] bg-white p-5 sm:p-8 lg:grid-cols-2 lg:gap-10 shadow-[0_6px_26px_rgba(15,76,58,0.06)]">
           <div className="w-full">
             <Suspense
               fallback={
-                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-[#eef3ff]" />
+                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-[#f2f8f5]" />
               }
             >
-              {Boolean(gallery?.length) && <Gallery gallery={gallery} />}
+              {(Boolean(gallery?.length) || Boolean(product.externalImageUrl)) && (
+                <Gallery
+                  gallery={gallery}
+                  fallbackImageUrl={product.externalImageUrl}
+                  title={product.title}
+                />
+              )}
             </Suspense>
           </div>
 
           <div className="w-full">
-            <ProductDescription product={product} />
+            <ProductDescription
+              product={product}
+              ratingAverage={ratingAverage}
+              ratingCount={ratingCount}
+            />
           </div>
         </div>
       </div>
+
+      <ProductReviews
+        productId={product.id}
+        productTitle={product.title}
+        initialReviews={reviews}
+      />
 
       {product.layout?.length ? <RenderBlocks blocks={product.layout} /> : <></>}
 
@@ -163,9 +201,9 @@ function RelatedProducts({ products }: { products: Product[] }) {
   if (!products.length) return null
 
   return (
-    <div className="py-8 border-t border-[#e7eaf2]">
+    <div className="py-8 border-t border-[#dce6e1]">
       <h2
-        className="mb-5 text-2xl font-bold text-[#07164f]"
+        className="mb-5 text-2xl font-bold text-[#0f4c3a]"
         style={{ fontFamily: 'Georgia, serif' }}
       >
         Related Styles

@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import React from 'react'
 
 export const BeforeLogin: React.FC = () => {
@@ -6,9 +7,9 @@ export const BeforeLogin: React.FC = () => {
       style={{
         padding: '16px 20px',
         borderRadius: '12px',
-        background: '#eef3ff',
-        border: '1px solid #dce5ff',
-        color: '#07164f',
+        background: '#f2f8f5',
+        border: '1px solid #cfe0d7',
+        color: '#0f4c3a',
         marginBottom: '16px',
       }}
     >
@@ -17,14 +18,16 @@ export const BeforeLogin: React.FC = () => {
           Welcome to Wassaki Collection Admin!
         </b>
         <br />
-        {' Sign in to manage products, categories, orders, and storefront content. Customers should '}
-        <a
-          href={`${process.env.PAYLOAD_PUBLIC_SERVER_URL || ''}/login`}
-          style={{ color: '#2454ce', fontWeight: 600, textDecoration: 'underline' }}
+        {
+          ' Sign in to upload clothing listings, manage Women / Men / Children categories, and fulfill orders. Customers should '
+        }
+        <Link
+          href="/login"
+          style={{ color: '#ea580c', fontWeight: 600, textDecoration: 'underline' }}
         >
           log in to the storefront
-        </a>
-        {' to access their account and order history.'}
+        </Link>
+        {' using their phone number or email.'}
       </p>
     </div>
   )

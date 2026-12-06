@@ -1,12 +1,13 @@
 import { Grid } from '@/components/Grid'
 import { ProductGridItem } from '@/components/ProductGridItem'
+import { getProductRatingsMap } from '@/utilities/getProductRatings'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import React from 'react'
 
 export const metadata = {
-  description: 'Search and filter styles in the Wassaki Collection.',
-  title: 'Shop',
+  description: 'Search and filter Women, Men & Children clothing in the Wassaki Collection.',
+  title: 'Shop Clothing',
 }
 
 type SearchParams = { [key: string]: string | string[] | undefined }
@@ -24,13 +25,19 @@ export default async function ShopPage({ searchParams }: Props) {
   let activeCategoryTitle: string | undefined
 
   if (typeof category === 'string' && category.trim()) {
-    const isNumericId = /^\d+$/.test(category.trim())
+    const rawCat = category.trim()
+    const isNumericId = /^\d+$/.test(rawCat)
     const catResult = await payload.find({
       collection: 'categories',
       limit: 1,
       where: isNumericId
-        ? { id: { equals: Number(category.trim()) } }
-        : { slug: { equals: category.trim() } },
+        ? { id: { equals: Number(rawCat) } }
+        : {
+            or: [
+              { slug: { equals: rawCat.toLowerCase() } },
+              { title: { like: rawCat } },
+            ],
+          },
     })
     if (catResult.docs[0]) {
       resolvedCategoryId = catResult.docs[0].id
@@ -47,6 +54,10 @@ export default async function ShopPage({ searchParams }: Props) {
       title: true,
       slug: true,
       gallery: true,
+      externalImageUrl: true,
+      compareAtPriceInUSD: true,
+      fabric: true,
+      occasion: true,
       categories: true,
       priceInUSD: true,
       enableVariants: true,
@@ -55,7 +66,7 @@ export default async function ShopPage({ searchParams }: Props) {
       inventory: true,
       meta: true,
     },
-    ...(typeof sort === 'string' && sort ? { sort } : { sort: 'title' }),
+    ...(typeof sort === 'string' && sort ? { sort } : { sort: '-createdAt' }),
     where: {
       and: [
         {
@@ -73,7 +84,17 @@ export default async function ShopPage({ searchParams }: Props) {
                     },
                   },
                   {
-                    description: {
+                    slug: {
+                      like: searchValue.trim(),
+                    },
+                  },
+                  {
+                    fabric: {
+                      like: searchValue.trim(),
+                    },
+                  },
+                  {
+                    occasion: {
                       like: searchValue.trim(),
                     },
                   },
@@ -94,19 +115,20 @@ export default async function ShopPage({ searchParams }: Props) {
     },
   })
 
+  const ratingsMap = await getProductRatingsMap(products.docs.map((p) => p.id))
   const resultsText = products.docs.length === 1 ? 'style' : 'styles'
 
   return (
     <div>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-2 border-b border-[#e7eaf2] pb-3">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-2 border-b border-[#dce6e1] pb-3">
         <div>
           <h1
-            className="text-2xl font-bold text-[#07164f]"
+            className="text-2xl font-bold text-[#0f4c3a]"
             style={{ fontFamily: 'Georgia, serif' }}
           >
-            {activeCategoryTitle ? `${activeCategoryTitle} Collection` : 'New & Loved'}
+            {activeCategoryTitle ? `${activeCategoryTitle}'s Clothing` : 'All Clothing & Apparel'}
           </h1>
-          <p className="text-xs text-[#737d97]">
+          <p className="text-xs text-[#5b7068]">
             {searchValue
               ? `Showing ${products.docs.length} ${resultsText} for "${searchValue}"`
               : `${products.docs.length} ${resultsText} available`}
@@ -115,15 +137,15 @@ export default async function ShopPage({ searchParams }: Props) {
       </div>
 
       {products.docs?.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-[#cbd4e8] bg-[#eef3ff]/40 px-6 py-14 text-center">
+        <div className="rounded-2xl border border-dashed border-[#cfe0d7] bg-[#f2f8f5]/40 px-6 py-14 text-center">
           <p
-            className="text-lg font-bold text-[#07164f]"
+            className="text-lg font-bold text-[#0f4c3a]"
             style={{ fontFamily: 'Georgia, serif' }}
           >
-            No matching styles found
+            No matching clothing styles found
           </p>
-          <p className="mt-1 text-xs text-[#737d97]">
-            Try clearing your search or selecting another category above.
+          <p className="mt-1 text-xs text-[#5b7068]">
+            Try clearing your search or selecting Women, Men, or Children above.
           </p>
         </div>
       )}
@@ -136,6 +158,7 @@ export default async function ShopPage({ searchParams }: Props) {
                 key={product.id}
                 product={product}
                 priority={index < 3}
+                ratingSummary={ratingsMap[String(product.id)]}
               />
             )
           })}

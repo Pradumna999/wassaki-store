@@ -4,18 +4,28 @@ import type { User } from '@/payload-types'
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
-// eslint-disable-next-line no-unused-vars
 type ResetPassword = (args: {
   password: string
   passwordConfirm: string
   token: string
 }) => Promise<void>
 
-type ForgotPassword = (args: { email: string }) => Promise<void> // eslint-disable-line no-unused-vars
+type ForgotPassword = (args: { email: string }) => Promise<void>
 
-type Create = (args: { email: string; password: string; passwordConfirm: string }) => Promise<void> // eslint-disable-line no-unused-vars
+type Create = (args: {
+  name?: string
+  email?: string
+  phone?: string
+  password: string
+  passwordConfirm: string
+}) => Promise<User>
 
-type Login = (args: { email: string; password: string }) => Promise<User> // eslint-disable-line no-unused-vars
+type Login = (args: {
+  identifier?: string
+  email?: string
+  phone?: string
+  password: string
+}) => Promise<User>
 
 type Logout = () => Promise<void>
 
@@ -25,7 +35,7 @@ type AuthContext = {
   login: Login
   logout: Logout
   resetPassword: ResetPassword
-  setUser: (user: User | null) => void // eslint-disable-line no-unused-vars
+  setUser: (user: User | null) => void
   status: 'loggedIn' | 'loggedOut' | undefined
   user?: User | null
 }
@@ -34,95 +44,80 @@ const Context = createContext({} as AuthContext)
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>()
-  const serverUrl = process.env.NEXT_PUBLIC_SERVER_URL || ''
-
-  // used to track the single event of logging in or logging out
-  // useful for `useEffect` hooks that should only run once
   const [status, setStatus] = useState<'loggedIn' | 'loggedOut' | undefined>()
-  const create = useCallback<Create>(async (args) => {
-    try {
-      const res = await fetch(`${serverUrl}/api/users/create`, {
-        body: JSON.stringify({
-          email: args.email,
-          password: args.password,
-          passwordConfirm: args.passwordConfirm,
-        }),
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        method: 'POST',
-      })
 
-      if (res.ok) {
-        const { data, errors } = await res.json()
-        if (errors) throw new Error(errors[0].message)
-        setUser(data?.loginUser?.user)
-        setStatus('loggedIn')
-      } else {
-        throw new Error('Invalid login')
-      }
-    } catch (e) {
-      throw new Error('An error occurred while attempting to login.')
+  const create = useCallback<Create>(async (args) => {
+    const res = await fetch('/api/auth/register', {
+      body: JSON.stringify({
+        name: args.name,
+        email: args.email,
+        phone: args.phone,
+        password: args.password,
+        passwordConfirm: args.passwordConfirm,
+      }),
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      method: 'POST',
+    })
+
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok) {
+      throw new Error(data?.error || 'Unable to create account.')
     }
+
+    setUser(data.user)
+    setStatus('loggedIn')
+    return data.user as User
   }, [])
 
-  const login = useCallback<Login>(
-    async (args) => {
-      try {
-        const res = await fetch(`${serverUrl}/api/users/login`, {
-          body: JSON.stringify({
-            email: args.email,
-            password: args.password,
-          }),
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          method: 'POST',
-        })
+  const login = useCallback<Login>(async (args) => {
+    const res = await fetch('/api/auth/login', {
+      body: JSON.stringify({
+        identifier: args.identifier || args.email || args.phone,
+        email: args.email,
+        phone: args.phone,
+        password: args.password,
+      }),
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      method: 'POST',
+    })
 
-        if (res.ok) {
-          const { errors, user } = await res.json()
-          if (errors) throw new Error(errors[0].message)
-          setUser(user)
-          setStatus('loggedIn')
-          return user
-        }
+    const data = await res.json().catch(() => ({}))
+    if (!res.ok || !data?.user) {
+      throw new Error(data?.error || 'Invalid login credentials.')
+    }
 
-        throw new Error('Invalid login')
-      } catch (e) {
-        throw new Error('An error occurred while attempting to login.')
-      }
-    },
-    [serverUrl],
-  )
+    setUser(data.user)
+    setStatus('loggedIn')
+    return data.user as User
+  }, [])
 
   const logout = useCallback<Logout>(async () => {
-    try {
-      const res = await fetch(`${serverUrl}/api/users/logout`, {
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        method: 'POST',
-      })
+    const res = await fetch('/api/users/logout', {
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      method: 'POST',
+    })
 
-      if (res.ok) {
-        setUser(null)
-        setStatus('loggedOut')
-      } else {
-        throw new Error('An error occurred while attempting to logout.')
-      }
-    } catch (e) {
+    if (res.ok) {
+      setUser(null)
+      setStatus('loggedOut')
+    } else {
       throw new Error('An error occurred while attempting to logout.')
     }
-  }, [serverUrl])
+  }, [])
 
   useEffect(() => {
     const fetchMe = async () => {
       try {
-        const res = await fetch(`${serverUrl}/api/users/me`, {
+        const res = await fetch('/api/users/me', {
           credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
@@ -133,76 +128,60 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (res.ok) {
           const { user: meUser } = await res.json()
           setUser(meUser || null)
-          setStatus(meUser ? 'loggedIn' : undefined)
+          setStatus(meUser ? 'loggedIn' : 'loggedOut')
         } else {
           setUser(null)
+          setStatus('loggedOut')
         }
       } catch {
         setUser(null)
+        setStatus('loggedOut')
       }
     }
 
     void fetchMe()
-  }, [serverUrl])
+  }, [])
 
-  const forgotPassword = useCallback<ForgotPassword>(
-    async (args) => {
-      try {
-        const res = await fetch(`${serverUrl}/api/users/forgot-password`, {
-          body: JSON.stringify({
-            email: args.email,
-          }),
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          method: 'POST',
-        })
+  const forgotPassword = useCallback<ForgotPassword>(async (args) => {
+    const res = await fetch('/api/users/forgot-password', {
+      body: JSON.stringify({
+        email: args.email,
+      }),
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      method: 'POST',
+    })
 
-        if (res.ok) {
-          const { data, errors } = await res.json()
-          if (errors) throw new Error(errors[0].message)
-          setUser(data?.loginUser?.user)
-        } else {
-          throw new Error('Invalid login')
-        }
-      } catch (e) {
-        throw new Error('An error occurred while attempting to login.')
-      }
-    },
-    [serverUrl],
-  )
+    if (!res.ok) {
+      throw new Error('Unable to send password reset email.')
+    }
+  }, [])
 
-  const resetPassword = useCallback<ResetPassword>(
-    async (args) => {
-      try {
-        const res = await fetch(`${serverUrl}/api/users/reset-password`, {
-          body: JSON.stringify({
-            password: args.password,
-            passwordConfirm: args.passwordConfirm,
-            token: args.token,
-          }),
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          method: 'POST',
-        })
+  const resetPassword = useCallback<ResetPassword>(async (args) => {
+    const res = await fetch('/api/users/reset-password', {
+      body: JSON.stringify({
+        password: args.password,
+        passwordConfirm: args.passwordConfirm,
+        token: args.token,
+      }),
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      method: 'POST',
+    })
 
-        if (res.ok) {
-          const { data, errors } = await res.json()
-          if (errors) throw new Error(errors[0].message)
-          setUser(data?.loginUser?.user)
-          setStatus(data?.loginUser?.user ? 'loggedIn' : undefined)
-        } else {
-          throw new Error('Invalid login')
-        }
-      } catch (e) {
-        throw new Error('An error occurred while attempting to login.')
-      }
-    },
-    [serverUrl],
-  )
+    if (res.ok) {
+      const data = await res.json()
+      if (data?.errors) throw new Error(data.errors[0].message)
+      setUser(data?.user || null)
+      setStatus(data?.user ? 'loggedIn' : 'loggedOut')
+    } else {
+      throw new Error('Unable to reset password.')
+    }
+  }, [])
 
   return (
     <Context.Provider
@@ -222,6 +201,4 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   )
 }
 
-type UseAuth<T = User> = () => AuthContext // eslint-disable-line no-unused-vars
-
-export const useAuth: UseAuth = () => useContext(Context)
+export const useAuth = () => useContext(Context)

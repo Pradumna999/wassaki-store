@@ -15,7 +15,7 @@ export const AccountNav: React.FC<Props> = ({ className }) => {
   return (
     <div
       className={clsx(
-        'rounded-2xl border border-[#e7eaf2] bg-[#eef3ff]/50 p-5',
+        'rounded-2xl border border-[#dce6e1] bg-[#f2f8f5] p-5',
         className,
       )}
     >
@@ -25,8 +25,8 @@ export const AccountNav: React.FC<Props> = ({ className }) => {
             <Link
               href="/account"
               className={clsx('text-sm font-semibold hover:no-underline', {
-                'text-[#2454ce]': pathname === '/account',
-                'text-[#5369a8] hover:text-[#07164f]': pathname !== '/account',
+                'text-[#ea580c]': pathname === '/account',
+                'text-[#0f4c3a] hover:text-[#ea580c]': pathname !== '/account',
               })}
             >
               Account settings
@@ -39,8 +39,8 @@ export const AccountNav: React.FC<Props> = ({ className }) => {
             <Link
               href="/account/addresses"
               className={clsx('text-sm font-semibold hover:no-underline', {
-                'text-[#2454ce]': pathname === '/account/addresses',
-                'text-[#5369a8] hover:text-[#07164f]': pathname !== '/account/addresses',
+                'text-[#ea580c]': pathname === '/account/addresses',
+                'text-[#0f4c3a] hover:text-[#ea580c]': pathname !== '/account/addresses',
               })}
             >
               Addresses
@@ -53,8 +53,8 @@ export const AccountNav: React.FC<Props> = ({ className }) => {
             asChild
             variant="link"
             className={clsx('px-0 text-sm font-semibold hover:no-underline', {
-              'text-[#2454ce]': pathname === '/orders' || pathname.includes('/orders'),
-              'text-[#5369a8] hover:text-[#07164f]':
+              'text-[#ea580c]': pathname === '/orders' || pathname.includes('/orders'),
+              'text-[#0f4c3a] hover:text-[#ea580c]':
                 pathname !== '/orders' && !pathname.includes('/orders'),
             })}
           >
@@ -63,7 +63,7 @@ export const AccountNav: React.FC<Props> = ({ className }) => {
         </li>
       </ul>
 
-      <hr className="my-2 w-full border-[#dce5ff]" />
+      <hr className="my-2 w-full border-[#cfe0d7]" />
 
       <Button
         asChild

@@ -46,9 +46,9 @@ export default async function AddressesPage() {
 
   return (
     <>
-      <div className="rounded-2xl border border-[#e7eaf2] bg-white p-8 shadow-[0_4px_20px_rgba(7,22,79,0.04)]">
+      <div className="rounded-2xl border border-[#dce6e1] bg-white p-8 shadow-[0_4px_20px_rgba(15,76,58,0.04)]">
         <h1
-          className="mb-6 text-2xl sm:text-3xl font-bold text-[#07164f]"
+          className="mb-6 text-2xl sm:text-3xl font-bold text-[#0f4c3a]"
           style={{ fontFamily: 'Georgia, serif' }}
         >
           Addresses
